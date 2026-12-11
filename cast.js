@@ -5,8 +5,8 @@
     var NAMESPACE = 'urn:x-cast:fr.BuibuiNicho';
 
     // Ajouter ?debug=1 à l'URL (ou passer window.debug à true) pour afficher le journal à l'écran.
-    // TEMPORAIRE pendant la phase de test : journal affiché par défaut (?debug=0 pour le masquer).
-    window.debug = !/[?&]debug=0\b/.test(window.location.search);
+    // Ajouter ?debug=1 à l'URL déclarée dans la console Cast pour afficher le journal à l'écran.
+    window.debug = /[?&]debug=1\b/.test(window.location.search);
 
     window.addEventListener('error', function (e) {
         log('ERREUR JS : ' + e.message + ' (' + e.filename + ':' + e.lineno + ')');
