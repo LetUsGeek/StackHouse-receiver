@@ -1,0 +1,55 @@
+// Récepteur Chromecast StackHouse : Web Receiver (CAF v3).
+// Reçoit les messages texte du téléphone sur le canal StackHouse et les transmet au jeu (imaginegame.js).
+
+(function () {
+    var NAMESPACE = 'urn:x-cast:fr.BuibuiNicho';
+
+    // Ajouter ?debug=1 à l'URL (ou passer window.debug à true) pour afficher le journal à l'écran.
+    window.debug = /[?&]debug=1\b/.test(window.location.search);
+
+    function log(msg) {
+        if (!window.debug) {
+            return;
+        }
+        var debug = document.getElementById('debug');
+        if (debug) {
+            debug.style.display = 'block';
+            debug.textContent = msg + '\n' + debug.textContent.slice(0, 5000);
+        }
+        console.log(msg);
+    }
+
+    var context = cast.framework.CastReceiverContext.getInstance();
+    var options = new cast.framework.CastReceiverOptions();
+
+    // Les messages sont du texte brut (« I|… », « T|… »), pas du JSON.
+    options.customNamespaces = {};
+    options.customNamespaces[NAMESPACE] = cast.framework.system.MessageType.STRING;
+    // Pas de lecture média : sans ça, le Chromecast ferme l'application au bout de quelques minutes d'inactivité.
+    options.disableIdleTimeout = true;
+    options.statusText = 'StackHouse';
+
+    context.addCustomMessageListener(NAMESPACE, function (event) {
+        log('Message de ' + event.senderId + ' : ' + event.data);
+        try {
+            handleMessage(event.data, event.senderId);
+        } catch (error) {
+            log('Erreur : ' + error);
+        }
+    });
+
+    context.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED, function (event) {
+        log('Téléphone connecté : ' + event.senderId);
+    });
+
+    context.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, function (event) {
+        log('Téléphone déconnecté : ' + event.senderId);
+        // Plus aucun téléphone connecté : on ferme l'application sur la TV.
+        if (context.getSenders().length === 0) {
+            context.stop();
+        }
+    });
+
+    context.start(options);
+    log('Récepteur démarré');
+})();
