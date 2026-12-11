@@ -26,6 +26,7 @@
     <legend>Scénario de démonstration</legend>
     <button id="demo">Envoyer D, C, S, T puis I</button>
     <button id="anim">Animer les images (10 s)</button>
+    <button id="dbg">Journal à l'écran (afficher / masquer)</button>
   </fieldset>
 
   <fieldset>
@@ -61,6 +62,7 @@
     document.getElementById('demo').onclick = function () {
       DEMO.reduce(function (p, m) { return p.then(function () { return send(m); }); }, Promise.resolve());
     };
+    document.getElementById('dbg').onclick = function () { send('X|debug'); };
     document.getElementById('send').onclick = function () { send(document.getElementById('raw').value); };
     document.getElementById('anim').onclick = function () {
       var t0 = Date.now();

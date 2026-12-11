@@ -12,6 +12,8 @@
         log('ERREUR JS : ' + e.message + ' (' + e.filename + ':' + e.lineno + ')');
     });
 
+    window.receiverLog = log;
+
     function log(msg) {
         if (!window.debug) {
             return;
@@ -59,7 +61,14 @@
     // certains appareils (« Invalid messageType for the namespace », vu sur NVIDIA Shield).
     try {
         context.addCustomMessageListener(NAMESPACE, function (event) {
-            log('Message de ' + event.senderId + ' : ' + event.data);
+            // « X|debug » (envoyé par la page de test) affiche ou masque le journal à l'écran.
+            if (event.data === 'X|debug') {
+                window.debug = !window.debug;
+                document.getElementById('debug').style.display = window.debug ? 'block' : 'none';
+                log('Journal activé');
+                return;
+            }
+            log('Message : ' + (event.data.length > 80 ? event.data.slice(0, 80) + '…' : event.data));
             try {
                 handleMessage(event.data, event.senderId);
             } catch (error) {

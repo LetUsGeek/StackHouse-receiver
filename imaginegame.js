@@ -75,6 +75,9 @@ function newImagineBoard() {
     mycanvas.width=phone_gameAreaSize[1];
     mycanvas.height=phone_gameAreaSize[0];
     mycontext = mycanvas.getContext('2d');
+    if (window.receiverLog) {
+        window.receiverLog('Plateau : fenêtre ' + window.innerWidth + 'x' + window.innerHeight + ', zone ' + cast_gameAreaSize[1] + 'x' + cast_gameAreaSize[0] + ', canvas ' + mycanvas.width + 'x' + mycanvas.height);
+    }
     if(modeOmbreChinoise ==1){
         mycontext.filter="brightness(0%)";
     }
@@ -510,6 +513,11 @@ function displayImages(myData, mySenderId) {
             // mycontext.strokeRect(0,0, mycanvas.width,mycanvas.height);
             mycontext.drawImage(mycanvas2, 0, 0);
     }   
+    if (window.debug && window.receiverLog) {
+        var ids = tableau_parametres_images.slice(1).map(function (p) { var id = p.split(':')[0]; return id + (myImages[id] && myImages[id].complete && myImages[id].naturalWidth ? '✓' : '✗'); });
+        var r = mycanvas.getBoundingClientRect();
+        window.receiverLog('Images ' + ids.join(' ') + ' sur canvas ' + mycanvas.width + 'x' + mycanvas.height + ' affiché ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' à x=' + Math.round(r.left));
+    }
 
 };
 
