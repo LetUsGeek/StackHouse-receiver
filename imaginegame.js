@@ -459,12 +459,10 @@ var lastImagesMessage = null; // dernier message « I », pour redessiner quand 
 function displayImages(myData, mySenderId) {
     lastImagesMessage = myData;
     
-    // buffer canvas
-    mycanvas2 = document.createElement('canvas');
-    mycanvas2.width = mycanvas.width;
-    mycanvas2.height = mycanvas.height;
-    mycontext2 = mycanvas2.getContext('2d');
-
+    // Dessin direct sur le canvas visible : tout est fait dans la même tâche JS, le navigateur
+    // n'affiche que le résultat final (le canvas tampon hors écran ne s'affichait pas sur Android TV).
+    var mycontext2 = mycontext;
+    mycontext.clearRect(0, 0, mycanvas.width, mycanvas.height);
 
     var tableau_parametres_images = myData.split("|");
     
@@ -480,12 +478,6 @@ function displayImages(myData, mySenderId) {
     for (var i=1; i<tableau_parametres_images.length; i++) { 
         var current_image_parameters = tableau_parametres_images[i].split(":");
         var current_image_id = current_image_parameters[0];
-            if (i == 1)
-            {
-                mycontext2.clearRect(0,0, mycanvas.width,mycanvas.height);
-                mycontext2.strokeStyle = 'green';
-                // mycontext2.strokeRect(0,0, mycanvas.width,mycanvas.height);
-            }
             mycontext2.save();
             // console.log('origin',origin);
             // console.log('current_image_parameters',current_image_parameters)
@@ -510,13 +502,13 @@ function displayImages(myData, mySenderId) {
             // mycontext.drawImage(myImages[current_image_id], -myImages[current_image_id].width/2, -myImages[current_image_id].height/2);
             mycontext2.restore(); 
 
-            mycontext.clearRect(0,0, mycanvas.width,mycanvas.height);
-            // mycontext.strokeRect(0,0, mycanvas.width,mycanvas.height);
-            mycontext.drawImage(mycanvas2, 0, 0);
     }   
     if (window.debug && window.receiverLog) {
         var ids = tableau_parametres_images.slice(1).map(function (p) { var id = p.split(':')[0]; return id + (myImages[id] && myImages[id].complete && myImages[id].naturalWidth ? '✓' : '✗'); });
         var r = mycanvas.getBoundingClientRect();
+        var px = mycontext.getImageData(0, 0, mycanvas.width, mycanvas.height).data, painted = 0;
+        for (var k = 3; k < px.length; k += 4) { if (px[k]) { painted++; } }
+        ids.push('pixels=' + painted);
         window.receiverLog('Images ' + ids.join(' ') + ' sur canvas ' + mycanvas.width + 'x' + mycanvas.height + ' affiché ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' à x=' + Math.round(r.left));
     }
 
