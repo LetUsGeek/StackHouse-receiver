@@ -47,7 +47,7 @@
       var s = session();
       if (!s) { log('Pas de session Cast'); return Promise.resolve(); }
       return s.sendMessage(NS, msg).then(function () { log('→ ' + (msg.length > 90 ? msg.slice(0, 90) + '…' : msg)); },
-                                         function (e) { log('Erreur : ' + e); });
+                                         function (e) { log('Erreur : ' + (typeof e === 'object' ? JSON.stringify(e) : e)); });
     }
 
     var DEMO = [
@@ -80,6 +80,11 @@
         var s = ctx.getCurrentSession();
         document.getElementById('status').textContent = s ? 'Connecté à ' + s.getCastDevice().friendlyName : 'Non connecté : clique sur l\'icône Cast.';
         log('Session : ' + e.sessionState);
+        if (s && (e.sessionState === 'SESSION_STARTED' || e.sessionState === 'SESSION_RESUMED')) {
+          var obj = s.getSessionObj();
+          log('Canaux annoncés par le récepteur : ' + JSON.stringify((obj.namespaces || []).map(function (n) { return n.name; })));
+          log('Application : ' + obj.appId + ' / ' + obj.displayName + ' / ' + obj.statusText);
+        }
       });
       log('SDK Cast prêt');
     };
