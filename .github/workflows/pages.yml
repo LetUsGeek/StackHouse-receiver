@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Vérifie la syntaxe des scripts
         run: for f in *.js; do node --check "$f"; done
+      - name: Versionne l'URL des scripts (contourne le cache des appareils Cast)
+        run: sed -i -E "s/\.js\?v=[^\"]*\"/.js?v=${GITHUB_SHA::7}\"/g" index.html && grep -n 'js?v=' index.html
       - uses: actions/configure-pages@v5
         with:
           enablement: true
