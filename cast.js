@@ -56,6 +56,10 @@
     });
 
     log('cast.js chargé, SDK CAF ' + cast.framework.VERSION + ', UA ' + navigator.userAgent);
-    context.start(options);
-    log('Récepteur démarré, canal ' + NAMESPACE);
+    try {
+        context.start(options);
+        log('Récepteur démarré, canal ' + NAMESPACE);
+    } catch (error) {
+        log('ÉCHEC start() : ' + (error && error.message) + ' | ' + (error && error.stack ? error.stack.slice(0, 600) : ''));
+    }
 })();
