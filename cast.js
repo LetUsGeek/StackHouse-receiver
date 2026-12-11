@@ -34,15 +34,6 @@
     options.disableIdleTimeout = true;
     options.statusText = 'StackHouse';
 
-    context.addCustomMessageListener(NAMESPACE, function (event) {
-        log('Message de ' + event.senderId + ' : ' + event.data);
-        try {
-            handleMessage(event.data, event.senderId);
-        } catch (error) {
-            log('Erreur : ' + error);
-        }
-    });
-
     context.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED, function (event) {
         log('Téléphone connecté : ' + event.senderId);
     });
@@ -61,5 +52,22 @@
         log('Récepteur démarré, canal ' + NAMESPACE);
     } catch (error) {
         log('ÉCHEC start() : ' + (error && error.message) + ' | ' + (error && error.stack ? error.stack.slice(0, 600) : ''));
+    }
+
+    // Écoute ajoutée APRÈS start() : le canal est déclaré en STRING dans options.customNamespaces.
+    // Ajoutée avant, elle crée le canal avec le type par défaut (JSON) et start() échoue sur
+    // certains appareils (« Invalid messageType for the namespace », vu sur NVIDIA Shield).
+    try {
+        context.addCustomMessageListener(NAMESPACE, function (event) {
+            log('Message de ' + event.senderId + ' : ' + event.data);
+            try {
+                handleMessage(event.data, event.senderId);
+            } catch (error) {
+                log('Erreur : ' + error);
+            }
+        });
+        log('Écoute du canal active');
+    } catch (error) {
+        log('ÉCHEC écoute : ' + (error && error.message));
     }
 })();
