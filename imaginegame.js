@@ -427,17 +427,18 @@ function displayTimer(myData, mySenderId) {
 
     document.getElementById('div_timer').innerHTML = "<font style='font-size:100%; color:"+tableau_timer[2]+";'>" + tableau_timer[1]+"</font>";
     
+    var remainingPoints = document.getElementById('remaining_points');
     if(mode_jeu==3){
+        remainingPoints.style.display = '';
         var fontSizeMin = 8;
         var fontSizeMax = 70;
         var fontSizeOfDisplayRemPoints = Math.min(fontSizeMax,Math.max(fontSizeMin,0.9*(document.getElementById("remaining_points").clientHeight-16)));
         document.getElementById('remaining_points').style.fontSize=fontSizeOfDisplayRemPoints.toString()+"px";
         document.getElementById('remaining_points').innerHTML = "Points en jeu : "+tableau_timer[3];
     } else {
-        
-            var obj = document.getElementById('divers_droite');
-            var old = document.getElementById('remaining_points');
-            obj.removeChild(old);
+        // « Points en jeu » ne sert qu'au Menu du Chef : on masque le bloc (le retirer du DOM
+        // faisait planter le message T suivant).
+        remainingPoints.style.display = 'none';
     }
     
 }
