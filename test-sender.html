@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StackHouse – émetteur de test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2em auto; padding: 0 1em; background: #f4f3fa; }
+    h1 { font-size: 1.4em; }
+    google-cast-launcher { display: inline-block; width: 40px; height: 40px; cursor: pointer; vertical-align: middle; --disconnected-color: #333; --connected-color: #6a5acd; }
+    #status { margin-left: .5em; }
+    fieldset { margin: 1em 0; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+    input[type=text] { width: 100%; box-sizing: border-box; font-family: monospace; padding: .4em; }
+    button { margin-top: .4em; padding: .4em .9em; }
+    #log { white-space: pre-wrap; font-family: monospace; font-size: .85em; background: #222; color: #cfc; padding: .8em; border-radius: 6px; min-height: 6em; }
+  </style>
+</head>
+<body>
+  <h1>StackHouse – émetteur de test (Chrome uniquement)</h1>
+  <p>Lance le récepteur StackHouse (app Cast <code>39B39848</code>) sur un appareil Cast du réseau et lui envoie des messages du protocole, sans l'application mobile.
+     Utile pour déboguer le récepteur via <code>chrome://inspect</code>.</p>
+
+  <p><google-cast-launcher></google-cast-launcher><span id="status">Non connecté : clique sur l'icône Cast.</span></p>
+
+  <fieldset>
+    <legend>Scénario de démonstration</legend>
+    <button id="demo">Envoyer D, C, S, T puis I</button>
+    <button id="anim">Animer les images (10 s)</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>Message libre</legend>
+    <input type="text" id="raw" value="C|Animal">
+    <button id="send">Envoyer</button>
+  </fieldset>
+
+  <div id="log"></div>
+
+  <script>
+    var NS = 'urn:x-cast:fr.BuibuiNicho';
+    var APP_ID = '39B39848';
+    var logEl = document.getElementById('log');
+    function log(t) { logEl.textContent = new Date().toLocaleTimeString() + '  ' + t + '\n' + logEl.textContent; }
+
+    function session() { return cast.framework.CastContext.getInstance().getCurrentSession(); }
+    function send(msg) {
+      var s = session();
+      if (!s) { log('Pas de session Cast'); return Promise.resolve(); }
+      return s.sendMessage(NS, msg).then(function () { log('→ ' + (msg.length > 90 ? msg.slice(0, 90) + '…' : msg)); },
+                                         function (e) { log('Erreur : ' + e); });
+    }
+
+    var DEMO = [
+      'D|6110:3920|false|2',
+      'C|Animal',
+      'S|Nicho:12|Tonio:7|Invité:3',
+      'T|04:21|#ef0402|5',
+      'I|18:0:150:70:70:0:1:1|25:0:0:60:60:-20:1:1|13:0:-150:80:80:15:-1:1'
+    ];
+
+    document.getElementById('demo').onclick = function () {
+      DEMO.reduce(function (p, m) { return p.then(function () { return send(m); }); }, Promise.resolve());
+    };
+    document.getElementById('send').onclick = function () { send(document.getElementById('raw').value); };
+    document.getElementById('anim').onclick = function () {
+      var t0 = Date.now();
+      var timer = setInterval(function () {
+        var t = (Date.now() - t0) / 1000;
+        if (t > 10) { clearInterval(timer); return; }
+        var a = Math.round(t * 36);
+        send('I|18:' + Math.round(150 * Math.sin(t)) + ':150:70:70:' + a + ':1:1|25:0:0:60:60:' + (-a) + ':1:1|13:' + Math.round(-150 * Math.sin(t)) + ':-150:80:80:15:-1:1');
+      }, 100);
+    };
+
+    window.__onGCastApiAvailable = function (ok) {
+      if (!ok) { log('SDK Cast indisponible (utiliser Chrome)'); return; }
+      var ctx = cast.framework.CastContext.getInstance();
+      ctx.setOptions({ receiverApplicationId: APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+      ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, function (e) {
+        var s = ctx.getCurrentSession();
+        document.getElementById('status').textContent = s ? 'Connecté à ' + s.getCastDevice().friendlyName : 'Non connecté : clique sur l\'icône Cast.';
+        log('Session : ' + e.sessionState);
+      });
+      log('SDK Cast prêt');
+    };
+  </script>
+  <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+</body>
+</html>
