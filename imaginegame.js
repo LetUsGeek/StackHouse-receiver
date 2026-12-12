@@ -88,7 +88,7 @@ function newImagineBoard() {
     
     for (var i=0; i<numImages; i++) { 
         myImages[i] = new Image();
-        myImages[i].src = 'img/'+i+'.png';
+        myImages[i].src = 'img/'+i+'.svg'; // formes vectorielles : nettes quelle que soit la taille sur la TV
         // myImages[current_image_id].style="filter: brightness(0.4);"
         // myImages[i].width = '50px';
         // myImages[i].height = '50px';
