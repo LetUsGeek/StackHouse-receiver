@@ -284,6 +284,26 @@ function truncate(str, n){
     return (str.length > n) ? str.substr(0, n-1) + '&hellip;' : str;
   };
 
+// Réduit la police du tableau des scores jusqu'à ce qu'il tienne dans son cadre (sans retour à la ligne).
+function fitScoreTable(fontSize, fontSizeMin) {
+    var box = document.getElementById('display_player');
+    var tables = box.querySelectorAll('.tablescores');
+    var outer = box.querySelector('.tabledecentrage');
+    var size = fontSize;
+    function overflows() {
+        var w = outer ? outer.scrollWidth : box.scrollWidth;
+        var h = 0; // le tableau extérieur fait 100 % de haut : on mesure les colonnes de scores
+        for (var t = 0; t < tables.length; t++) { h = Math.max(h, tables[t].offsetHeight); }
+        return w > box.clientWidth * 0.92 || h > box.clientHeight * 0.95;
+    }
+    while (size > fontSizeMin && overflows()) {
+        size = Math.max(fontSizeMin, size - 2);
+        for (var t = 0; t < tables.length; t++) { tables[t].style.fontSize = size + 'px'; }
+        var imgs = box.querySelectorAll('.colstacker img');
+        for (var k = 0; k < imgs.length; k++) { imgs[k].height = size; imgs[k].width = size; }
+    }
+}
+
 function updateScorePlayer(myData, mySenderId){
     
     var tableau_player = [];
@@ -370,6 +390,7 @@ function updateScorePlayer(myData, mySenderId){
         tableauHTMLplayer = tableauHTMLplayer+"</table></td></tr></table>";
         
         document.getElementById('display_player').innerHTML = tableauHTMLplayer;
+        fitScoreTable(fontSizeOfTableScore, fontSizeMin);
 
     }
 }
