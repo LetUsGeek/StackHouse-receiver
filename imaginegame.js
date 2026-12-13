@@ -94,6 +94,8 @@ function newImagineBoard() {
         console.log("larg",larg);
         var haut = window.innerHeight;
         console.log("haut",haut);
+        // Zone de jeu au centre de l'écran, avec une marge en haut et en bas
+        haut = Math.round(haut * 0.92);
         cast_gameAreaSize = [haut, Math.round(phone_gameAreaSize[1]*haut/phone_gameAreaSize[0])];
         cast_divers_droiteAreaSize = [haut, Math.round(window.innerWidth-cast_gameAreaSize[1])];
 
@@ -126,14 +128,15 @@ function newImagineBoard() {
     document.getElementById('imagineBoard').remove();
     document.getElementById('imagineBoard-container').style.width = cast_gameAreaSize[1]+"px";
     document.getElementById('imagineBoard-container').style.height = cast_gameAreaSize[0]+"px";
-    document.getElementById('divers_droite').style.width = cast_divers_droiteAreaSize[1]+"px";
-    document.getElementById('divers_droite').style.height = cast_divers_droiteAreaSize[0]+"px";
+    layoutColumns(cast_gameAreaSize[1]);
     
     // Les formes sont affichées par des balises <img> dans un calque HTML posé sur le canvas :
     // sur le Shield (Chrome 140), le canvas 2D ne dessine plus rien (même un simple rectangle).
     document.getElementById('imagineBoard-container').style.position = 'relative';
     document.getElementById('imagineBoard-container').innerHTML = "<canvas id='imagineBoard' style='width:100%;height: 100%;'></canvas>" +
-        "<div id='shapeLayer' style='position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none'></div>";
+        "<div id='shapeLayer' style='position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none'></div>" +
+        // Limite de la zone de jeu, dessinée par-dessus pour ne pas décaler les formes
+        "<div id='boardFrame' style='position:absolute;left:0;top:0;right:0;bottom:0;border:6px solid #6E67B4;border-radius:inherit;box-sizing:border-box;pointer-events:none'></div>";
     mycanvas = document.getElementById('imagineBoard');
     console.log('Mise à jour de la taille de l ecran')
     mycanvas.width=phone_gameAreaSize[1];
@@ -348,6 +351,15 @@ function handleMessage(myData, mySenderId) {
         case 'S' :
             updateScorePlayer(myData, mySenderId);
             break;
+        case 'P' :
+            handlePhase(myData);
+            break;
+        case 'F' :
+            handleFound(myData);
+            break;
+        case 'V' :
+            handleVictory(myData);
+            break;
         default :
             console.log('Undefined message received '+myData);
     }
@@ -370,115 +382,7 @@ function truncate(str, n){
   };
 
 // Réduit la police du tableau des scores jusqu'à ce qu'il tienne dans son cadre (sans retour à la ligne).
-function fitScoreTable(fontSize, fontSizeMin) {
-    var box = document.getElementById('display_player');
-    var tables = box.querySelectorAll('.tablescores');
-    var outer = box.querySelector('.tabledecentrage');
-    var size = fontSize;
-    function overflows() {
-        var w = outer ? outer.scrollWidth : box.scrollWidth;
-        var h = 0; // le tableau extérieur fait 100 % de haut : on mesure les colonnes de scores
-        for (var t = 0; t < tables.length; t++) { h = Math.max(h, tables[t].offsetHeight); }
-        return w > box.clientWidth * 0.92 || h > box.clientHeight * 0.95;
-    }
-    while (size > fontSizeMin && overflows()) {
-        size = Math.max(fontSizeMin, size - 2);
-        for (var t = 0; t < tables.length; t++) { tables[t].style.fontSize = size + 'px'; }
-        var imgs = box.querySelectorAll('.colstacker img');
-        for (var k = 0; k < imgs.length; k++) { imgs[k].height = size; imgs[k].width = size; }
-    }
-}
-
-function updateScorePlayer(myData, mySenderId){
-    
-    var tableau_player = [];
-    var tableau_player_temp = myData.split("|");
-    var max_number_of_player_to_display = 12;
-    var fontSizeMin = 4;
-    var fontSizeMax = 70;
-    var maxCarNbInName = 16;
-    var maxPlayerNbInCol = 4;
-    // mycontext.fontSize = fontSizeMax;
-    // while(document.getElementById("display_player").clientWidth<1.25*2*16*mycontext.measureText('W').width)
-    // {
-    //     fontSizeMax--;
-    //     mycontext.fontSize=fontSizeMax;
-    // }
-    // var temp1 = document.getElementById("display_player");
-    // var temp2 = document.getElementById("display_player").style.height;
-    // var temp3 = document.getElementById("display_player").clientHeight;
-    var fontSizeMax1Col = Math.min(fontSizeMax,document.getElementById("display_player").clientWidth/((maxCarNbInName+4)*1*0.5));
-    var fontSizeMax2Col = Math.min(fontSizeMax,document.getElementById("display_player").clientWidth/((maxCarNbInName+4)*2*0.5));
-
-    var fontSizeOfTableScore = Math.min(fontSizeMax,Math.max(fontSizeMin,1*0.9*(document.getElementById("display_player").clientHeight-16)/(Math.min(tableau_player_temp.length,max_number_of_player_to_display+2))-16));
-    fontSizeOfTableScore = Math.min(fontSizeOfTableScore,fontSizeMax1Col);
-    if(tableau_player_temp.length>=maxPlayerNbInCol){
-        fontSizeOfTableScore=2*fontSizeOfTableScore;
-        fontSizeOfTableScore = Math.min(fontSizeOfTableScore,fontSizeMax2Col);
-    }    
-    
-    
-    
-    if(mode_jeu==1){
-        var obj = document.getElementById('divers_droite');
-        var old = document.getElementById('display_player');
-        obj.removeChild(old);
-    } else {
-        
-        
-        var tableauHTMLplayer = "<table class=tabledecentrage><tr><td><table class=tablescores style='font-size:"+ fontSizeOfTableScore +"px;'>";
-        //tableau_player est un tableau d'objets "player", chaque objet a trois propriétés : name, score, isStacker
-
-        for (var i=1; i<tableau_player_temp.length; i++) { 
-            var current_player_parameters = tableau_player_temp[i].split(":");
-            tableau_player.push({name:current_player_parameters[0],score:current_player_parameters[1],isStacker:(i==1)});
-        }
-
-        tableau_player.sort(function compare(a, b) {
-            if (1*a.score < 1*b.score)
-            return 1;
-            if (1*a.score > 1*b.score)
-            return -1;
-            if (1*a.score == 1*b.score)
-            {
-                if (a.name < b.name)
-                return -1;
-                if (a.name > b.name)
-                return 1;
-            }
-            return 0;
-        })
-        
-        var number_of_player_to_display = Math.min(max_number_of_player_to_display,tableau_player.length); 
-        for (var i=0; i<number_of_player_to_display; i++) { 
-            if (tableau_player[i].isStacker)
-            {
-                    tableauHTMLplayer = tableauHTMLplayer + "<tr class=rowstacker><td class=colstacker><img src=./img/toque.png height="+ fontSizeOfTableScore+"width="+fontSizeOfTableScore+"></img></td>";
-            }
-            else {
-                tableauHTMLplayer = tableauHTMLplayer + "<tr class=rowpasstacker><td class=colstacker>&nbsp;</td>";
-            }
-                    
-            tableauHTMLplayer = tableauHTMLplayer + "<td class=colnames>"+ escapeHtml(truncate(tableau_player[i].name,maxCarNbInName)) + "</td><td class=columnscore>"+ tableau_player[i].score + "</td></tr>";
-            if((number_of_player_to_display>maxPlayerNbInCol) && (i==Math.trunc((number_of_player_to_display+1)/2)-1))
-            {
-                tableauHTMLplayer = tableauHTMLplayer + "</table></td><td><table class=tablescores style='font-size:"+ fontSizeOfTableScore +"px;'>";
-            }
-            
-        }
-        
-        if (max_number_of_player_to_display<tableau_player.length)
-        {
-            tableauHTMLplayer = tableauHTMLplayer + "<tr class=rowpasstacker><td></td><td class=colnames>&hellip;</td></tr>";
-        }
-        
-        tableauHTMLplayer = tableauHTMLplayer+"</table></td></tr></table>";
-        
-        document.getElementById('display_player').innerHTML = tableauHTMLplayer;
-        fitScoreTable(fontSizeOfTableScore, fontSizeMin);
-
-    }
-}
+// updateScorePlayer, displayTimer et displayClue sont dans stackui.js (nouvel écran TV)
 
 function updateGameAreaSize(myData, mySenderId) {
     var tableau_gameAreaSize = myData.split("|");
@@ -521,43 +425,6 @@ function updateGameAreaSize(myData, mySenderId) {
             console.log('Menu inconnu');
             mode_jeu=0;
     }
-}
-
-function displayTimer(myData, mySenderId) {
-    var tableau_timer = myData.split("|");
-
-    // var d = new Date();
-    // var hours = String(d.getHours()).padStart(2,'0') + ":" + String(d.getMinutes()).padStart(2,'0') + ":" + String(d.getSeconds()).padStart(2,'0');
-    // console.log(hours);
-    // document.getElementById('div_timer').innerHTML = 'Update heure du receiver = ' + hours + '<br>' + document.getElementById('div_timer').innerHTML;
-
-    document.getElementById('div_timer').innerHTML = "<font style='font-size:100%; color:"+tableau_timer[2]+";'>" + tableau_timer[1]+"</font>";
-    
-    var remainingPoints = document.getElementById('remaining_points');
-    if(mode_jeu==3){
-        remainingPoints.style.display = '';
-        var fontSizeMin = 8;
-        var fontSizeMax = 70;
-        var fontSizeOfDisplayRemPoints = Math.min(fontSizeMax,Math.max(fontSizeMin,0.9*(document.getElementById("remaining_points").clientHeight-16)));
-        document.getElementById('remaining_points').style.fontSize=fontSizeOfDisplayRemPoints.toString()+"px";
-        document.getElementById('remaining_points').innerHTML = "Points en jeu : "+tableau_timer[3];
-    } else {
-        // « Points en jeu » ne sert qu'au Menu du Chef : on masque le bloc (le retirer du DOM
-        // faisait planter le message T suivant).
-        remainingPoints.style.display = 'none';
-    }
-    
-}
-
-function displayClue(myData, mySenderId) {
-    var tableau_clue = myData.split("|");
-    var fontSizeMin = 8;
-    var fontSizeMax = 70;
-    var fontSizeOfDisplayClue = Math.min(fontSizeMax,Math.max(fontSizeMin,0.9*(document.getElementById("div_indice").clientHeight-16)));
-     
-    document.getElementById('div_indice').style.fontSize=fontSizeOfDisplayClue.toString()+"px";
-    document.getElementById('div_indice').textContent = tableau_clue[1];
-    
 }
 
 var lastImagesMessage = null; // dernier message « I », pour redessiner quand les images finissent de charger
