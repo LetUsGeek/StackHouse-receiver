@@ -22,6 +22,36 @@ var datestart= Date.now();
 
 var buibuiGlobal =0 ;
 // var origin = 0 ; // origine en haut à gauche du canevas pour les translations
+// ---- Diagnostic des formes (affiché sur la TV pendant 40 s après le premier dessin) ----
+var shapeDiag = { svgOk: 0, svgErr: 0, svgNoDraw: 0, pngOk: 0, pngErr: 0, drawErr: 0, lastErr: '', board: '' };
+var shapeDiagUntil = 0;
+function chromeVersion() {
+    var m = navigator.userAgent.match(/Chrome\/(\d+)/);
+    return m ? 'Chrome ' + m[1] : navigator.userAgent.slice(0, 40);
+}
+function showShapeDiag() {
+    var text = 'Formes · ' + chromeVersion() +
+        ' · SVG chargés ' + shapeDiag.svgOk + '/' + numImages +
+        ' (erreurs ' + shapeDiag.svgErr + ', non dessinables ' + shapeDiag.svgNoDraw + ')' +
+        ' · PNG de secours ' + shapeDiag.pngOk + (shapeDiag.pngErr ? ' (erreurs ' + shapeDiag.pngErr + ')' : '') +
+        ' · erreurs de dessin ' + shapeDiag.drawErr + (shapeDiag.lastErr ? ' : ' + shapeDiag.lastErr : '') +
+        (shapeDiag.board ? ' · plateau : ' + shapeDiag.board : '');
+    if (window.receiverLog) { window.receiverLog(text); }
+    console.log('[diag] ' + text);
+    if (Date.now() > shapeDiagUntil) { return; }
+    var el = document.getElementById('shape-diag');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'shape-diag';
+        el.style.cssText = 'position:fixed;left:8px;bottom:8px;max-width:70%;z-index:9999;padding:6px 10px;border-radius:8px;background:rgba(53,11,86,.85);color:#fff;font:16px sans-serif;pointer-events:none';
+        document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.display = 'block';
+    clearTimeout(showShapeDiag.timer);
+    showShapeDiag.timer = setTimeout(function () { el.style.display = 'none'; }, Math.max(0, shapeDiagUntil - Date.now()));
+}
+
 var origin = 1 ; // origine au centre du canevas pour les translations
 
 
@@ -84,6 +114,20 @@ function newImagineBoard() {
     mycontext.font = "bold 20px sans-serif";
     
     //Chargement du tableau de toutes les images
+    // Vrai si l'image se dessine vraiment dans un canvas (au moins un pixel non transparent).
+    function canDrawImage(img) {
+        try {
+            var c = document.createElement('canvas');
+            c.width = 32; c.height = 32;
+            var ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, 32, 32);
+            var d = ctx.getImageData(0, 0, 32, 32).data;
+            for (var k = 3; k < d.length; k += 4) { if (d[k] > 0) { return true; } }
+            return false;
+        } catch (e) {
+            return false; // canvas « sali » par le SVG sur un vieux moteur : on prend le PNG
+        }
+    }
     var loadedImages = 0;
     
     for (var i=0; i<numImages; i++) { 
@@ -94,10 +138,33 @@ function newImagineBoard() {
         // myImages[i].height = '50px';
         myImages[i].id = i;
         // Les images se chargent après le premier message « I » : on redessine dès que l'une arrive.
+        // Certains appareils Cast chargent le SVG mais ne savent pas le dessiner dans un canvas
+        // (rien ne s'affiche) : on vérifie sur un petit canvas et on passe alors au PNG de secours.
         myImages[i].onload = function() {
+            if (/\.svg$/.test(this.src)) {
+                shapeDiag.svgOk++;
+                if (!canDrawImage(this)) {
+                    shapeDiag.svgNoDraw++;
+                    this.src = 'img/' + this.id + '.png';
+                    showShapeDiag();
+                    return;
+                }
+            } else {
+                shapeDiag.pngOk++;
+            }
+            showShapeDiag();
             if (lastImagesMessage) {
                 displayImages(lastImagesMessage);
             }
+        };
+        myImages[i].onerror = function() {
+            if (/\.svg$/.test(this.src)) {
+                shapeDiag.svgErr++;
+                this.src = 'img/' + this.id + '.png';
+            } else {
+                shapeDiag.pngErr++;
+            }
+            showShapeDiag();
         };
         // myImages[i].onload = function() {
         //     if(++loadedImages >= numImages) {
@@ -519,11 +586,30 @@ function displayImages(myData, mySenderId) {
             // mycontext.rotate(((buibuiGlobal)*1+(current_image_parameters[5])*1)*(2*Math.PI)/360);
             mycontext2.rotate(((current_image_parameters[5])*1)*(2*Math.PI)/360);
             mycontext2.scale(current_image_parameters[6]*current_image_parameters[3]/100,current_image_parameters[7]*current_image_parameters[4]/100);
-            mycontext2.drawImage(myImages[current_image_id], -myImages[current_image_id].width*ratio_img/2, -myImages[current_image_id].height*ratio_img/2, img_phoneSize,img_phoneSize);
+            try {
+                mycontext2.drawImage(myImages[current_image_id], -myImages[current_image_id].width*ratio_img/2, -myImages[current_image_id].height*ratio_img/2, img_phoneSize,img_phoneSize);
+            } catch (e) {
+                shapeDiag.drawErr++;
+                shapeDiag.lastErr = (e && e.name) || String(e);
+            }
             // mycontext.drawImage(myImages[current_image_id], -myImages[current_image_id].width/2, -myImages[current_image_id].height/2);
             mycontext2.restore(); 
 
     }   
+    // Premier dessin avec des formes : on mesure ce qui apparaît vraiment sur le plateau
+    if (shapeDiagUntil === 0 && tableau_parametres_images.length > 1) {
+        shapeDiagUntil = Date.now() + 40000;
+        setTimeout(function () {
+            try {
+                var c2 = mycontext2.canvas, d2 = mycontext2.getImageData(0, 0, c2.width, c2.height).data, n2 = 0;
+                for (var k2 = 3; k2 < d2.length; k2 += 4) { if (d2[k2]) { n2++; } }
+                shapeDiag.board = n2 ? n2 + ' pixels dessinés' : 'rien de dessiné';
+            } catch (e) {
+                shapeDiag.board = 'lecture impossible (' + ((e && e.name) || e) + ')';
+            }
+            showShapeDiag();
+        }, 1500);
+    }
     if (window.debug && window.receiverLog) {
         var ids = tableau_parametres_images.slice(1).map(function (p) { var id = p.split(':')[0]; return id + (myImages[id] && myImages[id].complete && myImages[id].naturalWidth ? '✓' : '✗'); });
         var r = mycanvas.getBoundingClientRect();
