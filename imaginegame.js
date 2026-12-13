@@ -62,7 +62,8 @@ function showShapeDiag() {
         canvasInfo();
     if (window.receiverLog) { window.receiverLog(text); }
     console.log('[diag] ' + text);
-    if (Date.now() > shapeDiagUntil) { return; }
+    // Bandeau seulement en mode debug (?debug=1 ou « X|debug ») ; sinon juste le journal console.
+    if (!window.debug || Date.now() > shapeDiagUntil) { return; }
     var el = document.getElementById('shape-diag');
     if (!el) {
         el = document.createElement('div');
