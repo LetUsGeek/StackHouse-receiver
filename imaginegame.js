@@ -23,14 +23,21 @@ var datestart= Date.now();
 var buibuiGlobal =0 ;
 // var origin = 0 ; // origine en haut à gauche du canevas pour les translations
 // ---- Diagnostic des formes (affiché sur la TV pendant 40 s après le premier dessin) ----
-var shapeDiag = { svgOk: 0, svgErr: 0, svgNoDraw: 0, pngOk: 0, pngErr: 0, drawErr: 0, lastErr: '', board: '' };
+var shapeDiag = { msgs: {}, svgOk: 0, svgErr: 0, svgNoDraw: 0, pngOk: 0, pngErr: 0, drawErr: 0, lastErr: '', board: '' };
 var shapeDiagUntil = 0;
+// Version déployée (le déploiement met ?v=<commit> sur les scripts) : montre si la TV a bien la dernière.
+(function () {
+    var sc = document.querySelector('script[src*="imaginegame.js"]');
+    var mv = sc && sc.src.match(/[?&]v=([^&]+)/);
+    window.RECEIVER_VERSION = mv ? 'v' + mv[1] : '';
+})();
 function chromeVersion() {
     var m = navigator.userAgent.match(/Chrome\/(\d+)/);
     return m ? 'Chrome ' + m[1] : navigator.userAgent.slice(0, 40);
 }
 function showShapeDiag() {
-    var text = 'Formes · ' + chromeVersion() +
+    var m = shapeDiag.msgs, msgText = Object.keys(m).map(function (k) { return k + '×' + m[k]; }).join(' ') || 'aucun';
+    var text = 'Diagnostic ' + (window.RECEIVER_VERSION || '') + ' · messages reçus : ' + msgText + ' · ' + chromeVersion() +
         ' · SVG chargés ' + shapeDiag.svgOk + '/' + numImages +
         ' (erreurs ' + shapeDiag.svgErr + ', non dessinables ' + shapeDiag.svgNoDraw + ')' +
         ' · PNG de secours ' + shapeDiag.pngOk + (shapeDiag.pngErr ? ' (erreurs ' + shapeDiag.pngErr + ')' : '') +
@@ -54,6 +61,11 @@ function showShapeDiag() {
 
 var origin = 1 ; // origine au centre du canevas pour les translations
 
+
+// Bandeau de diagnostic visible 60 s dès l'ouverture du récepteur sur la TV
+shapeDiagUntil = Date.now() + 60000;
+setTimeout(function () { try { showShapeDiag(); } catch (e) {} }, 500);
+setInterval(function () { if (Date.now() < shapeDiagUntil) { showShapeDiag(); } }, 3000);
 
 function newImagineBoard() {
     // window.location.reload(true);
@@ -302,6 +314,8 @@ function handleMessage(myData, mySenderId) {
     var today = new Date(timeElapsed);
     // document.getElementById('div_timer').innerHTML = document.getElementById('div_timer').innerHTML+'<br/>'+today.toISOString();
     
+    shapeDiag.msgs[myData[0]] = (shapeDiag.msgs[myData[0]] || 0) + 1;
+    if (Date.now() < shapeDiagUntil) { showShapeDiag(); }
     switch (myData[0]) {
         case 'I' :
             // console.log('myData = ',myData);
@@ -597,8 +611,9 @@ function displayImages(myData, mySenderId) {
 
     }   
     // Premier dessin avec des formes : on mesure ce qui apparaît vraiment sur le plateau
-    if (shapeDiagUntil === 0 && tableau_parametres_images.length > 1) {
-        shapeDiagUntil = Date.now() + 40000;
+    if (!shapeDiag.measured && tableau_parametres_images.length > 1) {
+        shapeDiag.measured = true;
+        shapeDiagUntil = Math.max(shapeDiagUntil, Date.now() + 40000);
         setTimeout(function () {
             try {
                 var c2 = mycontext2.canvas, d2 = mycontext2.getImageData(0, 0, c2.width, c2.height).data, n2 = 0;
