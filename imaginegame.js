@@ -366,6 +366,9 @@ function handleMessage(myData, mySenderId) {
         case 'K' :
             handleRules(myData);
             break;
+        case 'J' :
+            handleLobby(myData);
+            break;
         default :
             console.log('Undefined message received '+myData);
     }

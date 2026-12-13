@@ -48,6 +48,19 @@
         }
     });
 
+    // Anti-veille : la petite vidéo muette en boucle (index.html) doit vraiment jouer ; on la relance
+    // si le système la met en pause. Sans lecture en cours, l'Android TV (Shield) passe en veille.
+    function keepAwake() {
+        var v = document.getElementById('eveil');
+        if (v && v.paused) {
+            var p = v.play();
+            if (p && p.catch) { p.catch(function (e) { log('Vidéo anti-veille refusée : ' + (e && e.message)); }); }
+        }
+    }
+    setInterval(keepAwake, 30000);
+    document.addEventListener('DOMContentLoaded', keepAwake);
+    keepAwake();
+
     log('cast.js chargé, SDK CAF ' + cast.framework.VERSION + ', UA ' + navigator.userAgent);
     try {
         context.start(options);

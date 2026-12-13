@@ -152,8 +152,36 @@ function renderTheme() {
 }
 
 // ---------- Étape du tour : P|phase|dessinateur|tour|tours ----------
+// Salon de la partie réseau : J|code|lien|fermé. Le code et le QR code restent affichés jusqu'au
+// début de la partie (message P d'une autre étape) ; les joueurs inscrits sont dans la colonne de droite.
+function handleLobby(myData) {
+    var j = myData.split('|');
+    var code = j[1] || '', url = j[2] || '';
+    if (!code) { $('overlayLobby').style.display = 'none'; return; }
+    if (ui.lobbyKey !== code + url) {
+        ui.lobbyKey = code + url;
+        $('lobbyCode').innerHTML = code.split('').map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('');
+        try {
+            var qr = qrcode(0, 'M');
+            qr.addData(url);
+            qr.make();
+            $('lobbyQr').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+        } catch (e) {
+            $('lobbyQr').innerHTML = '';
+        }
+    }
+    $('lobbyLocked').style.display = j[3] === '1' ? 'block' : 'none';
+    var ov = $('overlayLobby');
+    if (ov.style.display !== 'block') {
+        ov.style.display = 'block';
+        var card = $('lobbyCard');
+        card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    }
+}
+
 function handlePhase(myData) {
     var p = myData.split('|');
+    if (p[1] && p[1] !== 'none') { $('overlayLobby').style.display = 'none'; }
     ui.phase = p[1] || 'none';
     ui.drawer = p[2] || '';
     var tour = 1 * p[3] || 0, tours = 1 * p[4] || 0;
@@ -213,6 +241,7 @@ function handleFound(myData) {
 function handleVictory(myData) {
     if (myData === ui.lastV && $('victory').style.display === 'block') { return; } // renvoi périodique : rien ne change
     ui.lastV = myData;
+    $('overlayLobby').style.display = 'none';
     $('overlayTimeUp').style.display = 'none';
     $('overlayNext').style.display = 'none';
     var v = myData.split('|');
@@ -229,7 +258,7 @@ function handleVictory(myData) {
     $('vKicker').textContent = tours > 1 ? 'Fin des ' + tours + ' tours' : 'Fin de la partie';
     $('vTitle').textContent = list.length ? (tie ? 'Égalité !' : list[0].name + ' gagne !') : 'Bravo !';
     var HEIGHT_OF_RANK = { 1: 30, 2: 21, 3: 15 }; // en vh, selon la place : les ex aequo sont à la même hauteur
-    var order = [list[1], list[0], list[2]];
+    var order = [list[1], list[0], list[2]].filter(Boolean); // 2 joueurs : podium centré, sans marche vide
     $('vPodium').innerHTML = order.map(function (p, k) {
         if (!p) { return '<div class="step"></div>'; }
         var first = p.rank === 1;
@@ -262,6 +291,8 @@ function handleRules(myData) {
     var k = myData.split('|');
     $('ruleAccents').classList.toggle('off', k[1] !== '1'); // é barré : accents ignorés
     $('ruleNear').classList.toggle('off', k[2] !== '1');    // ≈ barré : pas de « Tout près ! »
+    // Durée d'affichage des messages choisie par l'hôte (en s, 0 = toujours : les 6 derniers restent)
+    if (k[3] !== undefined && k[3] !== '') { CHAT_SHOW_MS = k[3] === '0' ? Infinity : 1000 * k[3]; layoutChat(); }
 }
 
 // ---------- Partie en réseau : G|genre|couleur|n°|nom|texte ----------
@@ -288,6 +319,7 @@ function layoutChat() {
     var now = Date.now();
     ui.chat = ui.chat.filter(function (c) {
         if (now - c.at > CHAT_SHOW_MS + 700) { c.el.remove(); return false; }
+        if (ui.chat.length - ui.chat.indexOf(c) > 12) { c.el.remove(); return false; } // « toujours » : pas d'accumulation
         return true;
     });
     var n = ui.chat.length;

@@ -118,6 +118,17 @@
         #nextTour { font-size: 4.7vh; color: #6E67B4; }
         #nextName { font-size: 11vh; line-height: 1.05; }
         #nextHint { font-size: 3.9vh; color: #6E67B4; }
+        /* ---- Salon (partie réseau) : code et QR code pour rejoindre ---- */
+        #overlayLobby { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(53, 11, 86, .78); }
+        #lobbyCard { background: #F4F3FA; border-radius: 5vh; padding: 4vh 6vh; display: flex; align-items: center; gap: 5vh; white-space: nowrap; }
+        #lobbyTitle { font-size: 7vh; line-height: 1.05; color: #350B56; }
+        #lobbyCode { display: flex; gap: 1.6vh; margin: 3vh 0 2vh; }
+        #lobbyCode span { width: 10vh; height: 13vh; border-radius: 2.4vh; background: #350B56; color: #fff; font-size: 8vh; line-height: 13vh; text-align: center; }
+        #lobbyHint { font-size: 3.6vh; color: #6E67B4; }
+        #lobbyLocked { font-size: 3.6vh; color: #C0603F; margin-top: 1vh; display: none; }
+        #lobbyQr { width: 38vh; height: 38vh; background: #fff; border-radius: 2.4vh; overflow: hidden; }
+        #lobbyQr svg { width: 100%; height: 100%; display: block; }
+        #eveil { position: absolute; left: 0; bottom: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
         #overlayTimeUp { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(53, 11, 86, .55); }
         #timeUpCard { background: #F4F3FA; border-radius: 5vh; padding: 3.5vh 8vh 4vh; white-space: nowrap; }
         #timeUpCard svg { width: 15vh; height: 15vh; transform-origin: 50% 60%; animation: ring 1.7s ease-in-out infinite; }
@@ -143,7 +154,7 @@
         #vTitleBox { position: absolute; left: 0; right: 0; top: 5vh; text-align: center; }
         #vKicker { font-size: 4.2vh; color: #6E67B4; }
         #vTitle { font-size: 10vh; line-height: 1.05; }
-        #vPodium { position: absolute; left: 9vh; bottom: 0; display: flex; align-items: flex-end; gap: 2vh; }
+        #vPodium { position: absolute; left: 9vh; bottom: 0; width: 85vh; display: flex; justify-content: center; align-items: flex-end; gap: 2vh; }
         .step { width: 27vh; display: flex; flex-direction: column; align-items: center; }
         .step .crown { width: 10vh; height: 10vh; object-fit: contain; margin-bottom: -1vh; }
         .step .av { border-radius: 50%; color: #fff; border: .6vh solid #fff; display: flex; align-items: center; justify-content: center; }
@@ -241,6 +252,17 @@
         <div id="nextHint"></div>
     </div>
 </div>
+<div id="overlayLobby">
+    <div id="lobbyCard" class="center pop">
+        <div>
+            <div id="lobbyTitle" class="titan">Rejoins la partie !</div>
+            <div id="lobbyCode" class="titan"></div>
+            <div id="lobbyHint">Scanne le QR code avec ton téléphone<br>ou tape le code dans StackHouse.</div>
+            <div id="lobbyLocked">Inscriptions fermées : ça va commencer !</div>
+        </div>
+        <div id="lobbyQr"></div>
+    </div>
+</div>
 <div id="overlayTimeUp">
     <div id="timeUpCard" class="center pop">
         <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -269,11 +291,14 @@
     <div id="vHint">On rejoue ? Tout se passe sur le téléphone.<br>La TV reste connectée.</div>
 </div>
 
+<!-- Petite vidéo muette en boucle : une lecture en cours empêche la TV de passer à l'écran de veille -->
+<video id="eveil" src="img/eveil.mp4" muted loop autoplay playsinline></video>
 <div id="log_nicho" style="display:none"></div>
 <div id="debug"></div>
 
 <!-- SDK Web Receiver (Cast Application Framework v3) -->
 <script type="text/javascript" src="//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<script type="text/javascript" src="qrcode.js?v=dev"></script>
 <script type="text/javascript" src="stackui.js?v=dev"></script>
 <script type="text/javascript" src="imaginegame.js?v=dev"></script>
 <script type="text/javascript" src="cast.js?v=dev"></script>
