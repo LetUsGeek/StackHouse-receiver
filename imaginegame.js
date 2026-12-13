@@ -95,7 +95,7 @@ function newImagineBoard() {
         var haut = window.innerHeight;
         console.log("haut",haut);
         // Zone de jeu au centre de l'écran, avec une marge en haut et en bas
-        haut = Math.round(haut * 0.92);
+        haut = Math.round(haut * 0.95);
         cast_gameAreaSize = [haut, Math.round(phone_gameAreaSize[1]*haut/phone_gameAreaSize[0])];
         cast_divers_droiteAreaSize = [haut, Math.round(window.innerWidth-cast_gameAreaSize[1])];
 

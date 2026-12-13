@@ -111,8 +111,8 @@ function displayTimer(myData) {
     }
     var pts = $('remaining_points');
     if (mode_jeu == 3) {
-        pts.style.display = 'block';
-        pts.textContent = 'Points en jeu : ' + (t[3] || 0);
+        pts.style.display = 'flex';
+        $('ptsValue').textContent = t[3] || 0;
     } else {
         pts.style.display = 'none';
     }
@@ -188,6 +188,8 @@ function handleFound(myData) {
 
 // ---------- Victoire : V|tours|nom:score:couleur|... ----------
 function handleVictory(myData) {
+    if (myData === ui.lastV && $('victory').style.display === 'block') { return; } // renvoi périodique : rien ne change
+    ui.lastV = myData;
     var v = myData.split('|');
     var tours = 1 * v[1] || 0;
     var list = [];
@@ -201,7 +203,7 @@ function handleVictory(myData) {
     var tie = list.length > 1 && list[1].score === list[0].score;
     $('vKicker').textContent = tours > 1 ? 'Fin des ' + tours + ' tours' : 'Fin de la partie';
     $('vTitle').textContent = list.length ? (tie ? 'Égalité !' : list[0].name + ' gagne !') : 'Bravo !';
-    var heights = [21, 30, 15]; // en vh : 2e, 1er, 3e
+    var HEIGHT_OF_RANK = { 1: 30, 2: 21, 3: 15 }; // en vh, selon la place : les ex aequo sont à la même hauteur
     var order = [list[1], list[0], list[2]];
     $('vPodium').innerHTML = order.map(function (p, k) {
         if (!p) { return '<div class="step"></div>'; }
@@ -210,7 +212,7 @@ function handleVictory(myData) {
         return '<div class="step">' + (first ? '<img class="crown" src="img/toque.png" alt="">' : '') +
             '<span class="av" style="width:' + s + 'vh;height:' + s + 'vh;font-size:' + (s * 0.48) + 'vh;background:' + p.color + '">' + initial(p.name) + '</span>' +
             '<span class="nm">' + esc(p.name) + '</span><span class="pt">' + p.score + ' pts</span>' +
-            '<div class="blk titan" style="height:' + heights[k] + 'vh;animation-delay:' + [0.4, 0.1, 0.6][k] + 's">' + p.rank + '</div></div>';
+            '<div class="blk titan" style="height:' + (HEIGHT_OF_RANK[p.rank] || 15) + 'vh;animation-delay:' + [0.4, 0.1, 0.6][k] + 's">' + p.rank + '</div></div>';
     }).join('');
     var rest = list.slice(3);
     $('vRest').style.display = rest.length ? 'block' : 'none';
@@ -224,7 +226,7 @@ function handleVictory(myData) {
         conf += '<i class="confetti" style="left:' + (Math.random() * 100) + 'vw;width:' + (0.8 + Math.random() * 0.8) + 'vh;height:' + (1.2 + Math.random() * 1) + 'vh;background:' +
             colors[c % colors.length] + ';animation-duration:' + (3 + Math.random() * 3) + 's;animation-delay:' + (Math.random() * 4) + 's"></i>';
     }
-    $('confetti').innerHTML = conf;
+    $('confetti').innerHTML = tie ? '' : conf; // pas de confettis en cas d'égalité
     $('overlayNext').style.display = 'none';
     $('foundBanner').style.display = 'none';
     $('victory').style.display = 'block';
