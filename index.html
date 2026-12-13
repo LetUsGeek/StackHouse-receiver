@@ -118,6 +118,17 @@
         #nextTour { font-size: 4.7vh; color: #6E67B4; }
         #nextName { font-size: 11vh; line-height: 1.05; }
         #nextHint { font-size: 3.9vh; color: #6E67B4; }
+        #overlayTimeUp { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(53, 11, 86, .55); }
+        #timeUpCard { background: #F4F3FA; border-radius: 5vh; padding: 3.5vh 8vh 4vh; white-space: nowrap; }
+        #timeUpCard svg { width: 15vh; height: 15vh; transform-origin: 50% 60%; animation: ring 1.7s ease-in-out infinite; }
+        @keyframes ring {
+            0%, 100% { transform: rotate(0); }
+            4%, 12%, 20% { transform: rotate(12deg); }
+            8%, 16%, 24% { transform: rotate(-12deg); }
+            28% { transform: rotate(0); }
+        }
+        #timeUpTitle { font-size: 10vh; line-height: 1.05; color: #350B56; }
+        #timeUpHint { font-size: 4.2vh; color: #6E67B4; margin-top: 1vh; }
         #foundBanner { display: none; background: #350B56; color: #fff; border-radius: 4vh; padding: 3.6vh 6.6vh; }
         #foundWho { font-size: 4.2vh; }
         #foundWord { font-size: 9vh; letter-spacing: .3vh; }
@@ -199,6 +210,21 @@
         <div id="nextTour"></div>
         <div id="nextName" class="titan"></div>
         <div id="nextHint"></div>
+    </div>
+</div>
+<div id="overlayTimeUp">
+    <div id="timeUpCard" class="center pop">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+            <rect x="41" y="4" width="18" height="10" rx="4" fill="#350B56"/>
+            <rect x="47" y="12" width="6" height="8" fill="#350B56"/>
+            <path d="M16 26 L26 16 M84 26 L74 16" stroke="#350B56" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="50" cy="58" r="36" fill="#fff" stroke="#350B56" stroke-width="7"/>
+            <circle cx="50" cy="58" r="27" fill="#E0221B" opacity=".14"/>
+            <path d="M50 58 L50 33" stroke="#E0221B" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="50" cy="58" r="5" fill="#350B56"/>
+        </svg>
+        <div id="timeUpTitle" class="titan">Temps écoulé !</div>
+        <div id="timeUpHint"></div>
     </div>
 </div>
 <div id="foundBanner" class="center pop">

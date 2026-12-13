@@ -125,7 +125,7 @@ function displayClue(myData) {
 }
 
 function renderTheme() {
-    var showTheme = (ui.phase === 'draw' || ui.phase === 'none') && ui.theme;
+    var showTheme = (ui.phase === 'draw' || ui.phase === 'timeup' || ui.phase === 'none') && ui.theme;
     var revealing = ui.phase === 'reveal';
     var shown = $('themeShown');
     var wasHidden = shown.style.display === 'none';
@@ -167,6 +167,19 @@ function handlePhase(myData) {
     } else {
         $('overlayNext').style.display = 'none';
     }
+    var tu = $('overlayTimeUp');
+    if (ui.phase === 'timeup') {
+        $('timeUpHint').textContent = ui.drawer
+            ? ui.drawer + ' choisit : continuer pour 0 point ou passer son tour'
+            : 'On continue pour 0 point ou on passe au mot suivant ?';
+        if (tu.style.display !== 'block') {
+            tu.style.display = 'block';
+            var tc = $('timeUpCard');
+            tc.classList.remove('pop'); void tc.offsetWidth; tc.classList.add('pop');
+        }
+    } else {
+        tu.style.display = 'none';
+    }
     renderTheme();
 }
 
@@ -190,6 +203,8 @@ function handleFound(myData) {
 function handleVictory(myData) {
     if (myData === ui.lastV && $('victory').style.display === 'block') { return; } // renvoi périodique : rien ne change
     ui.lastV = myData;
+    $('overlayTimeUp').style.display = 'none';
+    $('overlayNext').style.display = 'none';
     var v = myData.split('|');
     var tours = 1 * v[1] || 0;
     var list = [];
