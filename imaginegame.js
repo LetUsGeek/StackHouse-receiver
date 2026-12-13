@@ -54,10 +54,9 @@ function showShapeDiag() {
     var m = shapeDiag.msgs, msgText = Object.keys(m).map(function (k) { return k + '×' + m[k]; }).join(' ') || 'aucun';
     var text = 'Diagnostic ' + (window.RECEIVER_VERSION || '') + ' · messages reçus : ' + msgText + ' · ' + chromeVersion() +
         ' · SVG chargés ' + shapeDiag.svgOk + '/' + numImages +
-        ' (erreurs ' + shapeDiag.svgErr + ', non dessinables ' + shapeDiag.svgNoDraw + ')' +
+        ' (erreurs ' + shapeDiag.svgErr + ')' +
         ' · PNG de secours ' + shapeDiag.pngOk + (shapeDiag.pngErr ? ' (erreurs ' + shapeDiag.pngErr + ')' : '') +
-        ' · erreurs de dessin ' + shapeDiag.drawErr + (shapeDiag.lastErr ? ' : ' + shapeDiag.lastErr : '') +
-        (shapeDiag.board ? ' · plateau : ' + shapeDiag.board : '') +
+                (shapeDiag.board ? ' · rendu : ' + shapeDiag.board : '') +
         (shapeDiag.lastD ? ' · dernier D : ' + shapeDiag.lastD : '') +
         (shapeDiag.lastI ? ' · dernier I : ' + shapeDiag.lastI : '') +
         canvasInfo();
@@ -129,7 +128,11 @@ function newImagineBoard() {
     document.getElementById('divers_droite').style.width = cast_divers_droiteAreaSize[1]+"px";
     document.getElementById('divers_droite').style.height = cast_divers_droiteAreaSize[0]+"px";
     
-    document.getElementById('imagineBoard-container').innerHTML = "<canvas id='imagineBoard' style='width:100%;height: 100%;'></canvas>";
+    // Les formes sont affichées par des balises <img> dans un calque HTML posé sur le canvas :
+    // sur le Shield (Chrome 140), le canvas 2D ne dessine plus rien (même un simple rectangle).
+    document.getElementById('imagineBoard-container').style.position = 'relative';
+    document.getElementById('imagineBoard-container').innerHTML = "<canvas id='imagineBoard' style='width:100%;height: 100%;'></canvas>" +
+        "<div id='shapeLayer' style='position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none'></div>";
     mycanvas = document.getElementById('imagineBoard');
     console.log('Mise à jour de la taille de l ecran')
     mycanvas.width=phone_gameAreaSize[1];
@@ -144,20 +147,6 @@ function newImagineBoard() {
     mycontext.font = "bold 20px sans-serif";
     
     //Chargement du tableau de toutes les images
-    // Vrai si l'image se dessine vraiment dans un canvas (au moins un pixel non transparent).
-    function canDrawImage(img) {
-        try {
-            var c = document.createElement('canvas');
-            c.width = 32; c.height = 32;
-            var ctx = c.getContext('2d');
-            ctx.drawImage(img, 0, 0, 32, 32);
-            var d = ctx.getImageData(0, 0, 32, 32).data;
-            for (var k = 3; k < d.length; k += 4) { if (d[k] > 0) { return true; } }
-            return false;
-        } catch (e) {
-            return false; // canvas « sali » par le SVG sur un vieux moteur : on prend le PNG
-        }
-    }
     var loadedImages = 0;
     
     for (var i=0; i<numImages; i++) { 
@@ -173,12 +162,6 @@ function newImagineBoard() {
         myImages[i].onload = function() {
             if (/\.svg$/.test(this.src)) {
                 shapeDiag.svgOk++;
-                if (!canDrawImage(this)) {
-                    shapeDiag.svgNoDraw++;
-                    this.src = 'img/' + this.id + '.png';
-                    showShapeDiag();
-                    return;
-                }
             } else {
                 shapeDiag.pngOk++;
             }
@@ -597,60 +580,44 @@ function displayImages(myData, mySenderId) {
     
 
 
-    for (var i=1; i<tableau_parametres_images.length; i++) { 
-        var current_image_parameters = tableau_parametres_images[i].split(":");
-        var current_image_id = current_image_parameters[0];
-            mycontext2.save();
-            // console.log('origin',origin);
-            // console.log('current_image_parameters',current_image_parameters)
-            // console.log('mycanvas.width',mycanvas.width)
-            // console.log('mycanvas.height',mycanvas.height)
-            
-           if (origin==0)
-            {
-                // mycontext.translate((1*current_image_parameters[1]+1*buibuiGlobal)%mycanvas.width, current_image_parameters[2]); 
-                mycontext2.translate((1*current_image_parameters[1]), (1*current_image_parameters[2])); 
+    var layer = document.getElementById('shapeLayer');
+    var k = mycanvas.clientWidth / mycanvas.width || 1; // pixels affichés par unité du téléphone
+    var sizePx = img_phoneSize * k;
+    var shown = 0;
+    if (layer) {
+        for (var i=1; i<tableau_parametres_images.length; i++) {
+            var p = tableau_parametres_images[i].split(":");
+            var src = myImages[p[0]] ? myImages[p[0]].src : 'img/' + p[0] + '.svg';
+            var el = layer.children[i - 1];
+            if (!el) {
+                el = document.createElement('img');
+                el.style.cssText = 'position:absolute;left:0;top:0;transform-origin:50% 50%';
+                layer.appendChild(el);
             }
-            else if (origin==1) 
-            {
-                // mycontext.translate((1*current_image_parameters[1]+1*buibuiGlobal)%mycanvas.width + 1*mycanvas.width/2, 1*current_image_parameters[2] + 1*mycanvas.height/2);
-                // console.log("translate canvas",(1*current_image_parameters[1]) + 1*mycanvas.width/2, (1*current_image_parameters[2]) + 1*mycanvas.height/2);
-                mycontext2.translate((1*current_image_parameters[1]) + 1*mycanvas.width/2, (1*current_image_parameters[2]) + 1*mycanvas.height/2);
-            }
-            // mycontext.rotate(((buibuiGlobal)*1+(current_image_parameters[5])*1)*(2*Math.PI)/360);
-            mycontext2.rotate(((current_image_parameters[5])*1)*(2*Math.PI)/360);
-            mycontext2.scale(current_image_parameters[6]*current_image_parameters[3]/100,current_image_parameters[7]*current_image_parameters[4]/100);
-            try {
-                mycontext2.drawImage(myImages[current_image_id], -myImages[current_image_id].width*ratio_img/2, -myImages[current_image_id].height*ratio_img/2, img_phoneSize,img_phoneSize);
-            } catch (e) {
-                shapeDiag.drawErr++;
-                shapeDiag.lastErr = (e && e.name) || String(e);
-            }
-            // mycontext.drawImage(myImages[current_image_id], -myImages[current_image_id].width/2, -myImages[current_image_id].height/2);
-            mycontext2.restore(); 
-
-    }   
-    // Premier dessin avec des formes : on mesure ce qui apparaît vraiment sur le plateau
+            if (el.getAttribute('src') !== src) { el.setAttribute('src', src); }
+            el.style.width = sizePx + 'px';
+            el.style.height = sizePx + 'px';
+            el.style.display = 'block';
+            el.style.filter = modeOmbreChinoise == 1 ? 'brightness(0)' : 'none';
+            var cx = (1*p[1]) + (origin == 1 ? mycanvas.width/2 : 0);
+            var cy = (1*p[2]) + (origin == 1 ? mycanvas.height/2 : 0);
+            el.style.transform = 'translate(' + (cx*k - sizePx/2) + 'px,' + (cy*k - sizePx/2) + 'px)' +
+                ' rotate(' + (1*p[5]) + 'deg) scale(' + (p[6]*p[3]/100) + ',' + (p[7]*p[4]/100) + ')';
+            shown++;
+        }
+        for (var j = tableau_parametres_images.length - 1; j < layer.children.length; j++) {
+            layer.children[j].style.display = 'none';
+        }
+    }
+    shapeDiag.board = shown + ' forme' + (shown > 1 ? 's' : '') + ' en HTML, ' + Math.round(sizePx) + ' px';
     if (!shapeDiag.measured && tableau_parametres_images.length > 1) {
         shapeDiag.measured = true;
         shapeDiagUntil = Math.max(shapeDiagUntil, Date.now() + 60000);
-        setTimeout(function () {
-            try {
-                var c2 = mycontext2.canvas, d2 = mycontext2.getImageData(0, 0, c2.width, c2.height).data, n2 = 0;
-                for (var k2 = 3; k2 < d2.length; k2 += 4) { if (d2[k2]) { n2++; } }
-                shapeDiag.board = n2 ? n2 + ' pixels dessinés' : 'rien de dessiné';
-            } catch (e) {
-                shapeDiag.board = 'lecture impossible (' + ((e && e.name) || e) + ')';
-            }
-            showShapeDiag();
-        }, 1500);
     }
+    showShapeDiag();
     if (window.debug && window.receiverLog) {
         var ids = tableau_parametres_images.slice(1).map(function (p) { var id = p.split(':')[0]; return id + (myImages[id] && myImages[id].complete && myImages[id].naturalWidth ? '✓' : '✗'); });
         var r = mycanvas.getBoundingClientRect();
-        var px = mycontext.getImageData(0, 0, mycanvas.width, mycanvas.height).data, painted = 0;
-        for (var k = 3; k < px.length; k += 4) { if (px[k]) { painted++; } }
-        ids.push('pixels=' + painted);
         window.receiverLog('Images ' + ids.join(' ') + ' sur canvas ' + mycanvas.width + 'x' + mycanvas.height + ' affiché ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' à x=' + Math.round(r.left));
     }
 
