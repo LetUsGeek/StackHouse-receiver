@@ -360,6 +360,12 @@ function handleMessage(myData, mySenderId) {
         case 'V' :
             handleVictory(myData);
             break;
+        case 'G' :
+            handleChat(myData);
+            break;
+        case 'K' :
+            handleRules(myData);
+            break;
         default :
             console.log('Undefined message received '+myData);
     }
