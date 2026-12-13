@@ -31,6 +31,21 @@ var shapeDiagUntil = 0;
     var mv = sc && sc.src.match(/[?&]v=([^&]+)/);
     window.RECEIVER_VERSION = mv ? 'v' + mv[1] : '';
 })();
+// Taille du plateau et test d'écriture/relecture d'un pixel (savoir si getImageData marche ici)
+function canvasInfo() {
+    try {
+        var c = mycanvas;
+        if (!c) { return ' · plateau absent'; }
+        var r = c.getBoundingClientRect();
+        var t = document.createElement('canvas'); t.width = 4; t.height = 4;
+        var tc = t.getContext('2d'); tc.fillStyle = '#f00'; tc.fillRect(0, 0, 4, 4);
+        var ok = tc.getImageData(1, 1, 1, 1).data[3] > 0;
+        return ' · canvas ' + c.width + 'x' + c.height + ' affiché ' + Math.round(r.width) + 'x' + Math.round(r.height) +
+            ' à (' + Math.round(r.left) + ',' + Math.round(r.top) + ') · relecture pixel ' + (ok ? 'OK' : 'KO');
+    } catch (e) {
+        return ' · canvas ? (' + ((e && e.name) || e) + ')';
+    }
+}
 function chromeVersion() {
     var m = navigator.userAgent.match(/Chrome\/(\d+)/);
     return m ? 'Chrome ' + m[1] : navigator.userAgent.slice(0, 40);
@@ -42,7 +57,10 @@ function showShapeDiag() {
         ' (erreurs ' + shapeDiag.svgErr + ', non dessinables ' + shapeDiag.svgNoDraw + ')' +
         ' · PNG de secours ' + shapeDiag.pngOk + (shapeDiag.pngErr ? ' (erreurs ' + shapeDiag.pngErr + ')' : '') +
         ' · erreurs de dessin ' + shapeDiag.drawErr + (shapeDiag.lastErr ? ' : ' + shapeDiag.lastErr : '') +
-        (shapeDiag.board ? ' · plateau : ' + shapeDiag.board : '');
+        (shapeDiag.board ? ' · plateau : ' + shapeDiag.board : '') +
+        (shapeDiag.lastD ? ' · dernier D : ' + shapeDiag.lastD : '') +
+        (shapeDiag.lastI ? ' · dernier I : ' + shapeDiag.lastI : '') +
+        canvasInfo();
     if (window.receiverLog) { window.receiverLog(text); }
     console.log('[diag] ' + text);
     if (Date.now() > shapeDiagUntil) { return; }
@@ -63,7 +81,7 @@ var origin = 1 ; // origine au centre du canevas pour les translations
 
 
 // Bandeau de diagnostic visible 60 s dès l'ouverture du récepteur sur la TV
-shapeDiagUntil = Date.now() + 60000;
+shapeDiagUntil = Date.now() + 180000;
 setTimeout(function () { try { showShapeDiag(); } catch (e) {} }, 500);
 setInterval(function () { if (Date.now() < shapeDiagUntil) { showShapeDiag(); } }, 3000);
 
@@ -315,6 +333,8 @@ function handleMessage(myData, mySenderId) {
     // document.getElementById('div_timer').innerHTML = document.getElementById('div_timer').innerHTML+'<br/>'+today.toISOString();
     
     shapeDiag.msgs[myData[0]] = (shapeDiag.msgs[myData[0]] || 0) + 1;
+    if (myData[0] === 'D') { shapeDiag.lastD = myData.slice(0, 40); }
+    if (myData[0] === 'I') { shapeDiag.lastI = myData.slice(0, 70); }
     if (Date.now() < shapeDiagUntil) { showShapeDiag(); }
     switch (myData[0]) {
         case 'I' :
@@ -613,7 +633,7 @@ function displayImages(myData, mySenderId) {
     // Premier dessin avec des formes : on mesure ce qui apparaît vraiment sur le plateau
     if (!shapeDiag.measured && tableau_parametres_images.length > 1) {
         shapeDiag.measured = true;
-        shapeDiagUntil = Math.max(shapeDiagUntil, Date.now() + 40000);
+        shapeDiagUntil = Math.max(shapeDiagUntil, Date.now() + 60000);
         setTimeout(function () {
             try {
                 var c2 = mycontext2.canvas, d2 = mycontext2.getImageData(0, 0, c2.width, c2.height).data, n2 = 0;
