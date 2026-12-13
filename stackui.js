@@ -1,7 +1,8 @@
 // Habillage de l'écran TV (maquette du 13/12/2026) : colonne de gauche (logo, tour, chrono, thème),
 // zone de jeu au centre, scores à droite (toque à gauche du rond de celui qui dessine),
 // bandeaux « À toi, X ! », « X a trouvé ! » et écran de victoire.
-// Messages gérés ici : S (scores), T (chrono), C (thème), P (étape du tour), F (mot trouvé), V (victoire).
+// Messages gérés ici : S (scores), T (chrono), C (thème), P (étape du tour), F (mot trouvé), V (victoire),
+// et pour la partie en réseau : G (propositions et discussion), K (règles : accents, « Tout près ! »).
 
 var ui = {
     phase: 'none',     // none (téléphone ancien) | next | reveal | draw
@@ -10,7 +11,9 @@ var ui = {
     lastF: '',
     scores: {},        // nom -> dernier score affiché (pour « +N »)
     rows: {},          // nom -> élément de ligne (gardé pour animer les changements de place)
-    foundTimer: null
+    foundTimer: null,
+    net: false,        // partie en réseau (P|…|net)
+    chat: []           // lignes affichées : { el, at }
 };
 
 function $(id) { return document.getElementById(id); }
@@ -33,6 +36,10 @@ function layoutColumns(boardWidth) {
     $('divers_droite').style.width = side + 'px';
 }
 
+// Nuage barré : joueur hors ligne (partie en réseau)
+var OFFLINE_SVG = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="#6E67B4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M7 18h10a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/><path d="M3 3l18 18"/></svg>';
+
 // ---------- Scores ----------
 function updateScorePlayer(myData) {
     var box = $('display_player');
@@ -46,7 +53,7 @@ function updateScorePlayer(myData) {
     for (var i = 0; i < parts.length; i++) {
         var f = parts[i].split(':');
         if (!f[0]) { continue; }
-        players.push({ name: f[0], score: 1 * f[1] || 0, color: colorOr(f[2], i), drawer: i === 0 });
+        players.push({ name: f[0], score: 1 * f[1] || 0, color: colorOr(f[2], i), drawer: i === 0, off: f[3] === 'off' });
     }
     if (players.length < 3 && mode_jeu > 1) {
         // À deux, le score n'a pas d'intérêt (toujours à égalité) : on montre juste qui dessine
@@ -71,11 +78,11 @@ function updateScorePlayer(myData) {
         var prev = ui.scores[p.name];
         var gain = (prev !== undefined && p.score > prev) ? p.score - prev : 0;
         var sz = rowH * 0.72;
-        row.className = 'prow' + (p.drawer ? ' drawer' : '');
+        row.className = 'prow' + (p.drawer ? ' drawer' : '') + (p.off ? ' off' : '');
         row.style.height = (rowH * 0.94) + 'px';
         row.style.fontSize = font + 'px';
         row.innerHTML =
-            '<span class="phat" style="width:' + sz + 'px;height:' + sz + 'px">' + (p.drawer ? '<img src="img/toque.png" alt="dessine">' : '') + '</span>' +
+            '<span class="phat" style="width:' + sz + 'px;height:' + sz + 'px">' + (p.off ? OFFLINE_SVG : p.drawer ? '<img src="img/toque.png" alt="dessine">' : '') + '</span>' +
             '<span class="pbadge" style="width:' + sz + 'px;height:' + sz + 'px;font-size:' + (sz * 0.55) + 'px;background:' + p.color + '">' + initial(p.name) + '</span>' +
             '<span class="pname">' + esc(p.name) + '</span>' +
             '<span class="pscore titan">' + p.score + (gain ? '<span class="pplus titan">+' + gain + '</span>' : '') + '</span>';
@@ -110,12 +117,13 @@ function displayTimer(myData) {
         arc.setAttribute('stroke-dashoffset', '0');
     }
     var pts = $('remaining_points');
-    if (mode_jeu == 3) {
+    if (mode_jeu == 3 || (ui.net && mode_jeu == 2)) {
         pts.style.display = 'flex';
         $('ptsValue').textContent = t[3] || 0;
     } else {
         pts.style.display = 'none';
     }
+    pts.classList.toggle('zero', t[5] === 'zero');
 }
 
 // ---------- Thème ----------
@@ -149,6 +157,8 @@ function handlePhase(myData) {
     ui.phase = p[1] || 'none';
     ui.drawer = p[2] || '';
     var tour = 1 * p[3] || 0, tours = 1 * p[4] || 0;
+    ui.net = p[5] === 'net';
+    document.body.classList.toggle('net', ui.net);
     $('victory').style.display = 'none';
     $('tourBox').style.visibility = tours > 0 ? 'visible' : 'hidden';
     if (tours > 0) {
@@ -157,7 +167,7 @@ function handlePhase(myData) {
     if (ui.phase === 'next' && ui.drawer) {
         $('nextTour').textContent = tours > 0 ? 'Tour ' + tour + ' / ' + tours : '';
         $('nextName').textContent = 'À toi, ' + ui.drawer + ' !';
-        $('nextHint').textContent = ui.drawer + ' prend le téléphone';
+        $('nextHint').textContent = ui.net ? 'Tout le monde sur son téléphone !' : ui.drawer + ' prend le téléphone';
         var ov = $('overlayNext');
         if (ov.style.display !== 'block') {
             ov.style.display = 'block';
@@ -246,3 +256,48 @@ function handleVictory(myData) {
     $('foundBanner').style.display = 'none';
     $('victory').style.display = 'block';
 }
+
+// ---------- Partie en réseau : règles K|accents|toutPres (1 = actif) ----------
+function handleRules(myData) {
+    var k = myData.split('|');
+    $('ruleAccents').classList.toggle('off', k[1] !== '1'); // é barré : accents ignorés
+    $('ruleNear').classList.toggle('off', k[2] !== '1');    // ≈ barré : pas de « Tout près ! »
+}
+
+// ---------- Partie en réseau : G|genre|couleur|n°|nom|texte ----------
+// Sans fond, en bas à gauche. La plus récente en bas ; l'avant-dernière ligne visible à 75 %,
+// celle d'avant à 40 %, rien au-dessus. Chaque ligne s'efface au bout de 7 s.
+var CHAT_SHOW_MS = 7000;
+var CHAT_OPACITY = [1, 1, 1, 1, 0.75, 0.4];
+
+function handleChat(myData) {
+    var g = myData.split('|');
+    if (g.length < 6) { return; }
+    var kind = g[1], color = colorOr(g[2], 0), name = g[4], text = g.slice(5).join('|');
+    var el = document.createElement('div');
+    el.className = 'cline new';
+    var body = kind === 'found' ? '<span class="found">a trouvé !</span>' : esc(text);
+    if (kind === 'near') { body += ' <span class="near">Tout près !</span>'; }
+    el.innerHTML = '<b style="color:' + color + '">' + esc(name) + '</b> ' + body;
+    $('chatFeed').appendChild(el);
+    ui.chat.push({ el: el, at: Date.now() });
+    layoutChat();
+}
+
+function layoutChat() {
+    var now = Date.now();
+    ui.chat = ui.chat.filter(function (c) {
+        if (now - c.at > CHAT_SHOW_MS + 700) { c.el.remove(); return false; }
+        return true;
+    });
+    var n = ui.chat.length;
+    ui.chat.forEach(function (c, i) {
+        var fromBottom = n - 1 - i;
+        var o = CHAT_OPACITY[fromBottom];
+        if (o === undefined) { o = 0; }
+        if (now - c.at > CHAT_SHOW_MS) { o = 0; }
+        c.el.style.opacity = o;
+        if (fromBottom >= CHAT_OPACITY.length + 2) { c.el.remove(); }
+    });
+}
+setInterval(layoutChat, 500);
