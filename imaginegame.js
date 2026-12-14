@@ -134,9 +134,9 @@ function newImagineBoard() {
     // sur le Shield (Chrome 140), le canvas 2D ne dessine plus rien (même un simple rectangle).
     document.getElementById('imagineBoard-container').style.position = 'relative';
     document.getElementById('imagineBoard-container').innerHTML = "<canvas id='imagineBoard' style='width:100%;height: 100%;'></canvas>" +
-        "<div id='shapeLayer' style='position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none'></div>" +
-        // Limite de la zone de jeu, dessinée par-dessus pour ne pas décaler les formes
-        "<div id='boardFrame' style='position:absolute;left:0;top:0;right:0;bottom:0;border:6px solid #6E67B4;border-radius:inherit;box-sizing:border-box;pointer-events:none'></div>";
+        "<div id='shapeLayer' style='position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none'></div>";
+    // La bordure de la zone de jeu est tracée AUTOUR de la zone (ombre pleine dans index.html),
+    // et non plus par-dessus : une forme posée au bord du téléphone reste visible en entier.
     mycanvas = document.getElementById('imagineBoard');
     console.log('Mise à jour de la taille de l ecran')
     mycanvas.width=phone_gameAreaSize[1];
