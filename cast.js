@@ -57,9 +57,36 @@
             if (p && p.catch) { p.catch(function (e) { log('Vidéo anti-veille refusée : ' + (e && e.message)); }); }
         }
     }
-    setInterval(keepAwake, 30000);
+    // Verrou d'écran (Screen Wake Lock) : demande directe au système de garder l'écran allumé.
+    // La vidéo seule ne suffisait pas sur la Shield (veille au bout de quelques minutes). Le verrou
+    // tombe quand la page est masquée : on le redemande à chaque retour et toutes les 30 s.
+    var wakeLock = null;
+    function requestWakeLock() {
+        if (wakeLock || !navigator.wakeLock || !navigator.wakeLock.request) {
+            return;
+        }
+        navigator.wakeLock.request('screen').then(function (lock) {
+            wakeLock = lock;
+            log('Verrou anti-veille obtenu');
+            lock.addEventListener('release', function () {
+                wakeLock = null;
+                log('Verrou anti-veille relâché');
+            });
+        }).catch(function (e) {
+            log('Verrou anti-veille refusé : ' + (e && e.message));
+        });
+    }
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+            requestWakeLock();
+            keepAwake();
+        }
+    });
+    setInterval(function () { keepAwake(); requestWakeLock(); }, 30000);
     document.addEventListener('DOMContentLoaded', keepAwake);
     keepAwake();
+    requestWakeLock();
+    log('Wake Lock ' + (navigator.wakeLock ? 'disponible' : 'absent sur cet appareil'));
 
     log('cast.js chargé, SDK CAF ' + cast.framework.VERSION + ', UA ' + navigator.userAgent);
     try {
