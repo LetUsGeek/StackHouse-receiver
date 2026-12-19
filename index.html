@@ -129,7 +129,10 @@
         #lobbyLocked { font-size: 3.6vh; color: #C0603F; margin-top: 1vh; display: none; }
         #lobbyQr { width: 38vh; height: 38vh; background: #fff; border-radius: 2.4vh; overflow: hidden; }
         #lobbyQr svg { width: 100%; height: 100%; display: block; }
-        #eveil { position: absolute; left: 0; bottom: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+        /* Vidéo anti-veille en plein écran, derrière tout et quasi transparente. Chrome ne garde l'écran
+           allumé pour une vidéo muette que si elle est visible et couvre au moins 20 % de l'écran :
+           à 2 px elle jouait, mais ne bloquait pas l'écran de veille de l'Android TV. */
+        #eveil { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; object-fit: cover; opacity: .01; z-index: -1; pointer-events: none; }
         #overlayTimeUp { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(53, 11, 86, .55); }
         #timeUpCard { background: #F4F3FA; border-radius: 5vh; padding: 3.5vh 8vh 4vh; white-space: nowrap; }
         #timeUpCard svg { width: 15vh; height: 15vh; transform-origin: 50% 60%; animation: ring 1.7s ease-in-out infinite; }
@@ -292,7 +295,7 @@
     <div id="vHint">On rejoue ? Tout se passe sur le téléphone.<br>La TV reste connectée.</div>
 </div>
 
-<!-- Petite vidéo muette en boucle : une lecture en cours empêche la TV de passer à l'écran de veille -->
+<!-- Vidéo muette en boucle, plein écran mais invisible : sa lecture empêche la TV de passer à l'écran de veille -->
 <video id="eveil" src="img/eveil.mp4" muted loop autoplay playsinline></video>
 <div id="log_nicho" style="display:none"></div>
 <div id="debug"></div>
