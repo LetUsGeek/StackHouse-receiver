@@ -96,6 +96,57 @@
         log('ÉCHEC start() : ' + (error && error.message) + ' | ' + (error && error.stack ? error.stack.slice(0, 600) : ''));
     }
 
+    // ---- Essai : anti-veille par le lecteur Cast (désactivé pour les joueurs) ----
+    // Sur Android TV, l'écran de veille ne se lance pas pendant une lecture Cast (état PLAYING).
+    // Activée d'office le 19/12, cette lecture a fait disparaître les dessins de la TV : on la teste
+    // donc seulement depuis la page de test (« X|eveil-video » ou « X|eveil-audio »), journal affiché,
+    // pour voir ce qui se passe avant de la rendre automatique.
+    var playerManager = context.getPlayerManager();
+    var castKeepAwake = null; // 'video' ou 'audio' une fois lancé
+    ['ERROR', 'PLAYER_LOAD_COMPLETE', 'PLAYING', 'PAUSE', 'ENDED', 'MEDIA_FINISHED', 'EMPTIED', 'ABORT'].forEach(function (name) {
+        var type = cast.framework.events.EventType[name];
+        if (!type) { return; }
+        playerManager.addEventListener(type, function (e) {
+            log('Lecteur Cast : ' + name + (e && e.detailedErrorCode ? ' (code ' + e.detailedErrorCode + ')' : ''));
+            if (name === 'MEDIA_FINISHED' && castKeepAwake) {
+                setTimeout(function () { startCastKeepAwake(castKeepAwake); }, 1000);
+            }
+        });
+    });
+    function startCastKeepAwake(kind) {
+        castKeepAwake = kind;
+        var el = document.getElementById(kind === 'audio' ? 'eveilAudio' : 'eveil');
+        var file = kind === 'audio' ? 'img/eveil.m4a' : 'img/eveil.mp4';
+        try {
+            playerManager.setMediaElement(el);
+            var req = new cast.framework.messages.LoadRequestData();
+            req.autoplay = true;
+            var media = new cast.framework.messages.MediaInformation();
+            media.contentId = new URL(file, window.location.href).href;
+            media.contentUrl = media.contentId;
+            media.contentType = kind === 'audio' ? 'audio/mp4' : 'video/mp4';
+            media.streamType = cast.framework.messages.StreamType.BUFFERED;
+            var meta = new cast.framework.messages.GenericMediaMetadata();
+            meta.title = 'StackHouse';
+            media.metadata = meta;
+            req.media = media;
+            log('Anti-veille Cast (' + kind + ') : chargement de ' + file);
+            var p = playerManager.load(req);
+            if (p && p.then) {
+                p.then(function () { log('Anti-veille Cast (' + kind + ') : lecture lancée'); }, function (e) {
+                    log('Anti-veille Cast refusée : ' + (e && (e.message || e.reason || e.type || JSON.stringify(e))));
+                });
+            }
+        } catch (error) {
+            log('Anti-veille Cast : ERREUR ' + (error && error.message));
+        }
+    }
+    function stopCastKeepAwake() {
+        castKeepAwake = null;
+        try { playerManager.stop(); log('Anti-veille Cast arrêtée'); } catch (error) { log('Arrêt : ' + (error && error.message)); }
+        keepAwake(); // relance la vidéo de la page
+    }
+
     // Écoute ajoutée APRÈS start() : le canal est déclaré en STRING dans options.customNamespaces.
     // Ajoutée avant, elle crée le canal avec le type par défaut (JSON) et start() échoue sur
     // certains appareils (« Invalid messageType for the namespace », vu sur NVIDIA Shield).
@@ -106,6 +157,14 @@
                 window.debug = !window.debug;
                 document.getElementById('debug').style.display = window.debug ? 'block' : 'none';
                 log('Journal activé');
+                return;
+            }
+            if (event.data === 'X|eveil-video' || event.data === 'X|eveil-audio') {
+                startCastKeepAwake(event.data.slice(8));
+                return;
+            }
+            if (event.data === 'X|eveil-stop') {
+                stopCastKeepAwake();
                 return;
             }
             log('Message : ' + (event.data.length > 80 ? event.data.slice(0, 80) + '…' : event.data));
