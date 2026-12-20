@@ -5,7 +5,7 @@
 // et pour la partie en réseau : G (propositions et discussion), K (règles : accents, « Tout près ! »).
 
 var ui = {
-    phase: 'none',     // none (téléphone ancien) | next | reveal | draw
+    phase: 'none',     // none (téléphone ancien) | next | reveal | draw | timeup | found
     drawer: '',
     theme: '',
     lastF: '',
@@ -133,7 +133,7 @@ function displayClue(myData) {
 }
 
 function renderTheme() {
-    var showTheme = (ui.phase === 'draw' || ui.phase === 'timeup' || ui.phase === 'none') && ui.theme;
+    var showTheme = (ui.phase === 'draw' || ui.phase === 'timeup' || ui.phase === 'found' || ui.phase === 'none') && ui.theme;
     var revealing = ui.phase === 'reveal';
     var shown = $('themeShown');
     var wasHidden = shown.style.display === 'none';
@@ -218,6 +218,18 @@ function handlePhase(myData) {
     } else {
         tu.style.display = 'none';
     }
+    // found : mot trouvé, le dessinateur choisit qui l'a trouvé sur le téléphone (3 joueurs ou plus)
+    var fw = $('overlayFoundWait');
+    if (ui.phase === 'found') {
+        $('foundWaitHint').innerHTML = esc(ui.drawer || 'Le dessinateur') + ' choisit qui a trouvé<span class="d1">.</span><span class="d2">.</span><span class="d3">.</span>';
+        if (fw.style.display !== 'block') {
+            fw.style.display = 'block';
+            var fc = $('foundWaitCard');
+            fc.classList.remove('pop'); void fc.offsetWidth; fc.classList.add('pop');
+        }
+    } else {
+        fw.style.display = 'none';
+    }
     renderTheme();
 }
 
@@ -225,6 +237,7 @@ function handlePhase(myData) {
 function handleFound(myData) {
     if (myData === ui.lastF) { return; }
     ui.lastF = myData;
+    $('overlayFoundWait').style.display = 'none';
     var f = myData.split('|');
     var finder = f[1], drawer = f[2], word = f[3] || '', pts = 1 * f[4] || 0;
     $('foundWho').textContent = finder ? finder + ' a trouvé !' : 'Trouvé !';
@@ -243,6 +256,7 @@ function handleVictory(myData) {
     ui.lastV = myData;
     $('overlayLobby').style.display = 'none';
     $('overlayTimeUp').style.display = 'none';
+    $('overlayFoundWait').style.display = 'none';
     $('overlayNext').style.display = 'none';
     var v = myData.split('|');
     var tours = 1 * v[1] || 0;
