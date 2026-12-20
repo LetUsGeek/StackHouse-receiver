@@ -27,6 +27,8 @@
     <button id="demo">Envoyer D, C, S, T puis I</button>
     <button id="anim">Animer les images (10 s)</button>
     <button id="dbg">Journal à l'écran (afficher / masquer)</button>
+    <br><b>Essai anti-veille par le lecteur Cast</b> (affichez d'abord le journal) :
+    <button id="evv">Vidéo</button> <button id="eva">Audio muet</button> <button id="evs">Arrêter</button>
   </fieldset>
 
   <fieldset>
@@ -63,6 +65,9 @@
       DEMO.reduce(function (p, m) { return p.then(function () { return send(m); }); }, Promise.resolve());
     };
     document.getElementById('dbg').onclick = function () { send('X|debug'); };
+    document.getElementById('evv').onclick = function () { send('X|eveil-video'); };
+    document.getElementById('eva').onclick = function () { send('X|eveil-audio'); };
+    document.getElementById('evs').onclick = function () { send('X|eveil-stop'); };
     document.getElementById('send').onclick = function () { send(document.getElementById('raw').value); };
     document.getElementById('anim').onclick = function () {
       var t0 = Date.now();
