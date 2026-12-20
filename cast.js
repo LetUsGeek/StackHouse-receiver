@@ -84,6 +84,14 @@
     });
     setInterval(function () { keepAwake(); requestWakeLock(); }, 30000);
     document.addEventListener('DOMContentLoaded', keepAwake);
+    // Journal : la vidéo de la page joue-t-elle vraiment ? (l'ancienne, en 16×16 px, était refusée par
+    // certaines TV : « no supported sources », donc aucune protection contre la veille).
+    (function () {
+        var v = document.getElementById('eveil');
+        if (!v) { return; }
+        v.addEventListener('playing', function () { log('Vidéo anti-veille de la page : lecture OK (' + v.videoWidth + 'x' + v.videoHeight + ')'); });
+        v.addEventListener('error', function () { log('Vidéo anti-veille de la page : ERREUR ' + (v.error && v.error.code)); });
+    })();
     keepAwake();
     requestWakeLock();
     log('Wake Lock ' + (navigator.wakeLock ? 'disponible' : 'absent sur cet appareil'));
@@ -116,7 +124,7 @@
     function startCastKeepAwake(kind) {
         castKeepAwake = kind;
         var el = document.getElementById(kind === 'audio' ? 'eveilAudio' : 'eveil');
-        var file = kind === 'audio' ? 'img/eveil.m4a' : 'img/eveil.mp4';
+        var file = kind === 'audio' ? 'img/eveil.m4a' : 'img/eveil-360p.mp4';
         try {
             playerManager.setMediaElement(el);
             var req = new cast.framework.messages.LoadRequestData();
