@@ -88,47 +88,6 @@
     requestWakeLock();
     log('Wake Lock ' + (navigator.wakeLock ? 'disponible' : 'absent sur cet appareil'));
 
-    // Lecture « officielle » de la vidéo anti-veille par le lecteur Cast. Sur Android TV, c'est l'état
-    // de lecture Cast (PLAYING) que le système regarde avant de lancer l'écran de veille : une vidéo
-    // jouée en douce dans la page ne suffit pas. Le téléphone affiche alors « StackHouse · Partie en
-    // cours » dans ses notifications, comme pour une vidéo castée.
-    var playerManager = context.getPlayerManager();
-    var eveil = document.getElementById('eveil');
-    if (eveil) {
-        playerManager.setMediaElement(eveil);
-    }
-    function playKeepAwakeMedia() {
-        var req = new cast.framework.messages.LoadRequestData();
-        req.autoplay = true;
-        var media = new cast.framework.messages.MediaInformation();
-        media.contentId = new URL('img/eveil.mp4', window.location.href).href;
-        media.contentUrl = media.contentId;
-        media.contentType = 'video/mp4';
-        media.streamType = cast.framework.messages.StreamType.BUFFERED;
-        var meta = new cast.framework.messages.GenericMediaMetadata();
-        meta.title = 'StackHouse';
-        meta.subtitle = 'Partie en cours';
-        media.metadata = meta;
-        req.media = media;
-        var p = playerManager.load(req);
-        if (p && p.then) {
-            p.then(function () { log('Lecture Cast anti-veille lancée'); }, function (e) {
-                log('Lecture Cast anti-veille refusée : ' + (e && (e.message || e.reason || e.type)));
-            });
-        }
-    }
-    // Un appui sur pause (notification du téléphone) arrêterait la protection : on l'ignore.
-    playerManager.setMessageInterceptor(cast.framework.messages.MessageType.PAUSE, function () {
-        return null;
-    });
-    // La vidéo est en boucle, mais si le lecteur la termine ou l'arrête, on la relance.
-    playerManager.addEventListener(cast.framework.events.EventType.MEDIA_FINISHED, function () {
-        setTimeout(playKeepAwakeMedia, 1000);
-    });
-    context.addEventListener(cast.framework.system.EventType.READY, function () {
-        playKeepAwakeMedia();
-    });
-
     log('cast.js chargé, SDK CAF ' + cast.framework.VERSION + ', UA ' + navigator.userAgent);
     try {
         context.start(options);
