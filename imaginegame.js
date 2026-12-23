@@ -366,6 +366,9 @@ function handleMessage(myData, mySenderId) {
         case 'K' :
             handleRules(myData);
             break;
+        case 'L' :
+            handleLangue(myData);
+            break;
         case 'J' :
             handleLobby(myData);
             break;
