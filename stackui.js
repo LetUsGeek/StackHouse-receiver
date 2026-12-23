@@ -147,7 +147,7 @@ function renderTheme() {
         }
     }
     if (revealing) {
-        $('themeRevealText').innerHTML = esc(ui.drawer || 'Le joueur') + ' découvre<br>son mot<span class="d1">.</span><span class="d2">.</span><span class="d3">.</span>';
+        $('themeRevealText').innerHTML = tr('{name} découvre<br>son mot', { name: esc(ui.drawer || tr('Le joueur')) }) + '<span class="d1">.</span><span class="d2">.</span><span class="d3">.</span>';
     }
 }
 
@@ -193,9 +193,9 @@ function handlePhase(myData) {
         $('tourValue').innerHTML = tour + '<small> / ' + tours + '</small>';
     }
     if (ui.phase === 'next' && ui.drawer) {
-        $('nextTour').textContent = tours > 0 ? 'Tour ' + tour + ' / ' + tours : '';
-        $('nextName').textContent = 'À toi, ' + ui.drawer + ' !';
-        $('nextHint').textContent = ui.net ? 'Tout le monde sur son téléphone !' : ui.drawer + ' prend le téléphone';
+        $('nextTour').textContent = tours > 0 ? tr('Tour {tour} / {tours}', { tour: tour, tours: tours }) : '';
+        $('nextName').textContent = tr('À toi, {name} !', { name: ui.drawer });
+        $('nextHint').textContent = ui.net ? tr('Tout le monde sur son téléphone !') : tr('{name} prend le téléphone', { name: ui.drawer });
         var ov = $('overlayNext');
         if (ov.style.display !== 'block') {
             ov.style.display = 'block';
@@ -208,8 +208,8 @@ function handlePhase(myData) {
     var tu = $('overlayTimeUp');
     if (ui.phase === 'timeup') {
         $('timeUpHint').textContent = ui.drawer
-            ? ui.drawer + ' choisit : continuer pour 0 point ou passer son tour'
-            : 'On continue pour 0 point ou on passe au mot suivant ?';
+            ? tr('{name} choisit : continuer pour 0 point ou passer son tour', { name: ui.drawer })
+            : tr('On continue pour 0 point ou on passe au mot suivant ?');
         if (tu.style.display !== 'block') {
             tu.style.display = 'block';
             var tc = $('timeUpCard');
@@ -221,7 +221,7 @@ function handlePhase(myData) {
     // found : mot trouvé, le dessinateur choisit qui l'a trouvé sur le téléphone (3 joueurs ou plus)
     var fw = $('overlayFoundWait');
     if (ui.phase === 'found') {
-        $('foundWaitHint').innerHTML = esc(ui.drawer || 'Le dessinateur') + ' choisit qui a trouvé<span class="d1">.</span><span class="d2">.</span><span class="d3">.</span>';
+        $('foundWaitHint').innerHTML = tr('{name} choisit qui a trouvé', { name: esc(ui.drawer || tr('Le dessinateur')) }) + '<span class="d1">.</span><span class="d2">.</span><span class="d3">.</span>';
         if (fw.style.display !== 'block') {
             fw.style.display = 'block';
             var fc = $('foundWaitCard');
@@ -240,9 +240,9 @@ function handleFound(myData) {
     $('overlayFoundWait').style.display = 'none';
     var f = myData.split('|');
     var finder = f[1], drawer = f[2], word = f[3] || '', pts = 1 * f[4] || 0;
-    $('foundWho').textContent = finder ? finder + ' a trouvé !' : 'Trouvé !';
+    $('foundWho').textContent = finder ? tr('{name} a trouvé !', { name: finder }) : tr('Trouvé !');
     $('foundWord').textContent = String(word).toUpperCase();
-    $('foundPts').textContent = (pts > 0 && finder && drawer) ? '+' + pts + ' pour ' + finder + ' et pour ' + drawer : '';
+    $('foundPts').textContent = (pts > 0 && finder && drawer) ? tr('+{pts} pour {finder} et pour {drawer}', { pts: pts, finder: finder, drawer: drawer }) : '';
     var b = $('foundBanner');
     b.style.display = 'block';
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
@@ -269,8 +269,8 @@ function handleVictory(myData) {
     var rank = 0;
     list.forEach(function (p, i) { if (i === 0 || p.score !== list[i - 1].score) { rank = i + 1; } p.rank = rank; });
     var tie = list.length > 1 && list[1].score === list[0].score;
-    $('vKicker').textContent = tours > 1 ? 'Fin des ' + tours + ' tours' : 'Fin de la partie';
-    $('vTitle').textContent = list.length ? (tie ? 'Égalité !' : list[0].name + ' gagne !') : 'Bravo !';
+    $('vKicker').textContent = tours > 1 ? tr('Fin des {n} tours', { n: tours }) : tr('Fin de la partie');
+    $('vTitle').textContent = list.length ? (tie ? tr('Égalité !') : tr('{name} gagne !', { name: list[0].name })) : tr('Bravo !');
     var HEIGHT_OF_RANK = { 1: 30, 2: 21, 3: 15 }; // en vh, selon la place : les ex aequo sont à la même hauteur
     var order = [list[1], list[0], list[2]].filter(Boolean); // 2 joueurs : podium centré, sans marche vide
     $('vPodium').innerHTML = order.map(function (p, k) {
@@ -279,14 +279,14 @@ function handleVictory(myData) {
         var s = first ? 13 : 11;
         return '<div class="step">' + (first ? '<img class="crown" src="img/toque.png" alt="">' : '') +
             '<span class="av" style="width:' + s + 'vh;height:' + s + 'vh;font-size:' + (s * 0.48) + 'vh;background:' + p.color + '">' + initial(p.name) + '</span>' +
-            '<span class="nm">' + esc(p.name) + '</span><span class="pt">' + p.score + ' pts</span>' +
+            '<span class="nm">' + esc(p.name) + '</span><span class="pt">' + tr('{n} pts', { n: p.score }) + '</span>' +
             '<div class="blk titan" style="height:' + (HEIGHT_OF_RANK[p.rank] || 15) + 'vh;animation-delay:' + [0.4, 0.1, 0.6][k] + 's">' + p.rank + '</div></div>';
     }).join('');
     var rest = list.slice(3);
     $('vRest').style.display = rest.length ? 'block' : 'none';
     $('vRest').innerHTML = rest.map(function (p) {
         return '<div class="vrow"><span class="rk titan">' + p.rank + '</span><span class="av" style="background:' + p.color + '">' + initial(p.name) + '</span>' +
-            '<span class="nm">' + esc(p.name) + '</span><span class="titan">' + p.score + ' pts</span></div>';
+            '<span class="nm">' + esc(p.name) + '</span><span class="titan">' + tr('{n} pts', { n: p.score }) + '</span></div>';
     }).join('');
     var colors = ['#350B56', '#6E67B4', '#C0603F', '#D08A2E', '#FFFFFF', '#B04A7E'];
     var conf = '';
@@ -321,8 +321,8 @@ function handleChat(myData) {
     var kind = g[1], color = colorOr(g[2], 0), name = g[4], text = g.slice(5).join('|');
     var el = document.createElement('div');
     el.className = 'cline new';
-    var body = kind === 'found' ? '<span class="found">a trouvé !</span>' : esc(text);
-    if (kind === 'near') { body += ' <span class="near">Tout près !</span>'; }
+    var body = kind === 'found' ? '<span class="found">' + tr('a trouvé !') + '</span>' : esc(text);
+    if (kind === 'near') { body += ' <span class="near">' + tr('Tout près !') + '</span>'; }
     el.innerHTML = '<b style="color:' + color + '">' + esc(name) + '</b> ' + body;
     $('chatFeed').appendChild(el);
     ui.chat.push({ el: el, at: Date.now() });
