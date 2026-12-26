@@ -50,9 +50,17 @@
 
     // Anti-veille : la petite vidéo muette en boucle (index.html) doit vraiment jouer ; on la relance
     // si le système la met en pause. Sans lecture en cours, l'Android TV (Shield) passe en veille.
+    var videoCut = false; // vidéo coupée depuis la page de test (« X|video »), pour savoir si un défaut d'affichage vient d'elle
+    function toggleVideo() {
+        var v = document.getElementById('eveil');
+        videoCut = !videoCut;
+        v.style.display = videoCut ? 'none' : '';
+        if (videoCut) { v.pause(); } else { keepAwake(); }
+        log('Vidéo anti-veille ' + (videoCut ? 'coupée' : 'remise'));
+    }
     function keepAwake() {
         var v = document.getElementById('eveil');
-        if (v && v.paused) {
+        if (v && v.paused && !videoCut) {
             var p = v.play();
             if (p && p.catch) { p.catch(function (e) { log('Vidéo anti-veille refusée : ' + (e && e.message)); }); }
         }
@@ -165,6 +173,10 @@
                 window.debug = !window.debug;
                 document.getElementById('debug').style.display = window.debug ? 'block' : 'none';
                 log('Journal activé');
+                return;
+            }
+            if (event.data === 'X|video') {
+                toggleVideo();
                 return;
             }
             if (event.data === 'X|eveil-video' || event.data === 'X|eveil-audio') {
