@@ -129,10 +129,17 @@
         #lobbyLocked { font-size: 3.6vh; color: #C0603F; margin-top: 1vh; display: none; }
         #lobbyQr { width: 38vh; height: 38vh; background: #fff; border-radius: 2.4vh; overflow: hidden; }
         #lobbyQr svg { width: 100%; height: 100%; display: block; }
-        /* Vidéo anti-veille en plein écran, derrière tout et quasi transparente. Chrome ne garde l'écran
+        /* Vidéo anti-veille en plein écran, derrière tout. Chrome ne garde l'écran
            allumé pour une vidéo muette que si elle est visible et couvre au moins 20 % de l'écran :
-           à 2 px elle jouait, mais ne bloquait pas l'écran de veille de l'Android TV. */
-        #eveil { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; object-fit: cover; opacity: .01; z-index: -1; pointer-events: none; }
+           à 2 px elle jouait, mais ne bloquait pas l'écran de veille de l'Android TV.
+           Elle est opaque et cachée par #fond, pas transparente : les Chromecast affichent les vidéos sur un
+           plan matériel séparé, qui ne gère pas la transparence. À 1 % d'opacité sur tout l'écran, il fallait
+           remélanger toute l'image à chaque image de la vidéo (cause probable du clignotement sur Chromecast HD).
+           Chrome compte une vidéo recouverte comme visible : l'anti-veille ne change pas. */
+        #eveil { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: -2; pointer-events: none; }
+        /* Même fond que body, avec une couleur unie dessous : doit rester entièrement opaque */
+        #fond { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none;
+            background: #B9B5DA radial-gradient(circle at 50% 40%, #D6D3EA, #B9B5DA); }
         #overlayTimeUp { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(53, 11, 86, .55); }
         #timeUpCard { background: #F4F3FA; border-radius: 5vh; padding: 3.5vh 8vh 4vh; white-space: nowrap; }
         #timeUpCard svg { width: 15vh; height: 15vh; transform-origin: 50% 60%; animation: ring 1.7s ease-in-out infinite; }
@@ -324,8 +331,9 @@
     <div id="vHint" data-tr>On rejoue ? Tout se passe sur le téléphone.<br>La TV reste connectée.</div>
 </div>
 
-<!-- Vidéo muette en boucle, plein écran mais invisible : sa lecture empêche la TV de passer à l'écran de veille -->
+<!-- Vidéo muette en boucle, plein écran mais cachée par #fond : sa lecture empêche la TV de passer à l'écran de veille -->
 <video id="eveil" src="img/eveil-360p.mp4" muted loop autoplay playsinline></video>
+<div id="fond"></div>
 <!-- Essai d'anti-veille par le lecteur Cast en audio (page de test seulement) : piste muette -->
 <audio id="eveilAudio"></audio>
 <div id="log_nicho" style="display:none"></div>
